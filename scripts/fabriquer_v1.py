@@ -45,7 +45,7 @@ def tranche(tl, a, b, sortie):
         "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(sortie)], stdin=subprocess.PIPE)
     srv = F.serveur(tl, ff, etat, fini)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof:
-        ch = F.chrome(prof, f"http://127.0.0.1:{srv.server_port}/scene.html?clip=V1&de={a}&a={b}"); ok = fini.wait(500); ch.terminate(); ch.wait(); time.sleep(.5)
+        ch = F.chrome(prof, f"http://127.0.0.1:{srv.server_port}/scene.html?clip=V1&de={a}&a={b}"); ok = fini.wait(2700); ch.terminate(); ch.wait(); time.sleep(.5)
     ff.stdin.close(); ff.wait(); srv.shutdown()
     if not ok or etat["err"] or ff.returncode or etat["n"] != b - a: raise RuntimeError(f"tranche {a}-{b} : {etat}")
 
