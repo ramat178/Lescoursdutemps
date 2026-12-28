@@ -8,7 +8,7 @@ sys.argv = ["fabriquer.py", "EP", "tom"]
 import numpy as np
 import fabriquer as F
 EP = F.ICI / "episodes"; sys.path.insert(0, str(EP)); sp = importlib.util.spec_from_file_location("ep", EP / f"v{N}.py"); ep = importlib.util.module_from_spec(sp); sp.loader.exec_module(ep)
-F.TRAVAIL = F.RACINE / "travail" / f"v{N}"; F.TRAVAIL.mkdir(parents=True, exist_ok=True); F.VOIX = f"tom/v{N}"
+F.TRAVAIL = F.RACINE / "travail" / f"v{N}"; F.TRAVAIL.mkdir(parents=True, exist_ok=True); F.SORTIE.mkdir(exist_ok=True); F.VOIX = f"tom/v{N}"
 SV = F.RACINE / "voix_tom" / f"v{N}"; SR = F.SR
 # Mots que l'outil lit mal : prononciation imposee (la ponctuation doit rester dans les crochets)
 DICO = {"Sarajevo": "saʁajevˈo", "ottoman": "ɔtomˈɑ̃", "Réponds": "ʁepˈɔ̃", "Lemkin": "lɛmkˈin", "diktat": "diktˈat", "emprunts": "ɑ̃pʁˈœ̃", "emprunt": "ɑ̃pʁˈœ̃", "combats": "kɔ̃bˈa", "Génocide": "ʒenosˈidə", "Autriche-Hongrie": "otʁˈiʃ ɔ̃ɡʁˈi", "austro-hongrois": "ostʁˈo ɔ̃ɡʁwˈa", "Alsace-Lorraine": "alzˈas loʁˈɛn", "quatre août": "kˈatʁə ˈut", **getattr(ep, "DICO", {})}
