@@ -12,7 +12,7 @@ on:
   push:
     paths: [a_fabriquer.txt]   # changer ce fichier lance aussi la fabrication
 permissions:
-  contents: read
+  contents: write   # pour ranger la video dans le brouillon « videos » (non public)
 jobs:
   video:
     runs-on: windows-latest   # Windows obligatoire : les polices de la serie y sont deja
@@ -45,3 +45,8 @@ jobs:
           fi
       - uses: actions/upload-artifact@v7
         with: { name: "video-${{ env.NUMERO }}", path: "extraits/*.mp4", if-no-files-found: error }
+      - name: Ranger la video dans le brouillon « videos » (jamais publie)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view videos >/dev/null 2>&1 || gh release create videos --draft --title "Vidéos fabriquées" --notes "Brouillon non public."
+          gh release upload videos extraits/*.mp4 --clobber
