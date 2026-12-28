@@ -18,14 +18,14 @@ Sous-titre : D'abord, les faits. Le 28 décembre 2026, des avions américains fr
 Source : https://www.ksl.com/article/51654964/us-launches-airstrikes-on-cuba-a-major-escalation-after-threatening-the-island-for-months ; https://www.aljazeera.com/news/2026/12/28/trump-says-us-launched-strike-against-cuba
 
 [3]
-Texte lu : Donald Trump dit vouloir éliminer un programme de drones et de missiles.
-Sous-titre : Donald Trump dit vouloir éliminer un programme de drones et de missiles.
+Texte lu : Donald Trump annonce vouloir éliminer un programme de drones et de missiles.
+Sous-titre : Donald Trump annonce vouloir éliminer un programme de drones et de missiles.
 À l'écran : Carte « VERSION AMÉRICAINE »
 Source : https://www.aljazeera.com/news/2026/12/28/trump-says-us-launched-strike-against-cuba ; https://www.cbsnews.com/news/cuba-us-military-strikes/
 
 [4]
-Texte lu : Cuba affirme ne pas avoir d'armes offensives, et rompt ses relations diplomatiques avec Washington.
-Sous-titre : Cuba affirme ne pas avoir d'armes offensives, et rompt ses relations diplomatiques avec Washington.
+Texte lu : Le président cubain répond que son pays n'a pas d'armes offensives. Puis Cuba coupe ses relations diplomatiques avec Washington.
+Sous-titre : Le président cubain répond que son pays n'a pas d'armes offensives. Puis Cuba coupe ses relations diplomatiques avec Washington.
 À l'écran : Carte « VERSION CUBAINE », puis « RELATIONS ROMPUES »
 Source : https://www.ksl.com/article/51654964/us-launches-airstrikes-on-cuba-a-major-escalation-after-threatening-the-island-for-months ; https://www.jpost.com/international/article-919589 ; https://democrata.es/fr/international/cuba-annonce-la-rupture-des-relations-diplomatiques-avec-les-eeuu-apres-une-attaque-a-la-havane
 
@@ -36,26 +36,26 @@ Sous-titre : Maintenant, on remonte le temps.
 Source : aucun fait nouveau
 
 [6]
-Texte lu : En mille huit cent quatre-vingt-dix-huit, les États-Unis battent l'Espagne, qui perd Cuba. L'armée américaine occupe l'île.
-Sous-titre : En 1898, les États-Unis battent l'Espagne, qui perd Cuba. L'armée américaine occupe l'île.
+Texte lu : En mille huit cent quatre-vingt-dix-huit, les États-Unis battent l'Espagne. Elle perd Cuba. L'armée américaine occupe l'île.
+Sous-titre : En 1898, les États-Unis battent l'Espagne. Elle perd Cuba. L'armée américaine occupe l'île.
 À l'écran : Carte, flèche espagnole qui repart, flèche américaine qui arrive
 Source : https://www.history.com/articles/timeline-us-cuba-relations ; https://www.archives.gov/milestone-documents/platt-amendment
 
 [7]
-Texte lu : Cuba devient indépendante en mille neuf cent deux. Mais Washington garde le droit d'y intervenir, et obtient la base de Guantánamo.
-Sous-titre : Cuba devient indépendante en 1902. Mais Washington garde le droit d'y intervenir, et obtient la base de Guantánamo.
+Texte lu : L'île devient indépendante en mille neuf cent deux. Mais Washington garde le droit d'y intervenir, et obtient la base de Guantánamo.
+Sous-titre : L'île devient indépendante en 1902. Mais Washington garde le droit d'y intervenir, et obtient la base de Guantánamo.
 À l'écran : « DROIT D'INTERVENIR » (amendement Platt, jusqu'en 1934), point Guantánamo
 Source : https://www.archives.gov/milestone-documents/platt-amendment ; https://www.history.com/articles/timeline-us-cuba-relations
 
 [8]
-Texte lu : En mille neuf cent cinquante-neuf, Fidel Castro renverse le dictateur Batista. Il installe un régime communiste, à parti unique.
-Sous-titre : En 1959, Fidel Castro renverse le dictateur Batista. Il installe un régime communiste, à parti unique.
+Texte lu : En mille neuf cent cinquante-neuf, Fidel Castro renverse le dictateur Batista. Il met en place un régime communiste, à parti unique.
+Sous-titre : En 1959, Fidel Castro renverse le dictateur Batista. Il met en place un régime communiste, à parti unique.
 À l'écran : « 1959 · RÉVOLUTION », puis « PARTI UNIQUE »
 Source : https://www.cfr.org/timeline/us-cuba-relations ; https://www.larousse.fr/encyclopedie/divers/Cuba_histoire/187052 ; https://snl.no/Cubas_politiske_system
 
 [9]
-Texte lu : Il nationalise les entreprises américaines. Les États-Unis répondent par un embargo : le commerce est bloqué.
-Sous-titre : Il nationalise les entreprises américaines. Les États-Unis répondent par un embargo : le commerce est bloqué.
+Texte lu : Castro nationalise les entreprises américaines. Les États-Unis répondent par un embargo : le commerce est bloqué.
+Sous-titre : Castro nationalise les entreprises américaines. Les États-Unis répondent par un embargo : le commerce est bloqué.
 À l'écran : Usine tamponnée « NATIONALISÉE », puis cargo arrêté par une barrière
 Source : https://www.cfr.org/timeline/us-cuba-relations ; https://www.history.com/articles/timeline-us-cuba-relations
 
@@ -78,8 +78,8 @@ Sous-titre : Pendant 13 jours, le monde frôle la guerre nucléaire.
 Source : https://history.state.gov/milestones/1961-1968/cuban-missile-crisis ; https://www.cfr.org/timeline/us-cuba-relations
 
 [13]
-Texte lu : L'accord : Moscou retire ses missiles, et Washington promet de ne pas envahir Cuba.
-Sous-titre : L'accord : Moscou retire ses missiles, et Washington promet de ne pas envahir Cuba.
+Texte lu : L'accord : l'URSS retire ses missiles, et Washington promet de ne pas envahir Cuba.
+Sous-titre : L'accord : l'URSS retire ses missiles, et Washington promet de ne pas envahir Cuba.
 À l'écran : Deux cartes face à face, « 28 octobre 1962 ». Petit texte : les missiles américains de Turquie partent aussi, en secret
 Source : https://history.state.gov/milestones/1961-1968/cuban-missile-crisis
 
@@ -102,14 +102,14 @@ Sous-titre : Et maintenant, ce qui fait débat. Ces drones étaient-ils une vrai
 Source : https://world.storm.mg/articles/1195312 ; https://www.cbsnews.com/news/cuba-us-military-strikes/
 
 [17]
-Texte lu : Le blocus pétrolier sert-il à faire tomber le pouvoir cubain ?
-Sous-titre : Le blocus pétrolier sert-il à faire tomber le pouvoir cubain ?
+Texte lu : Le but du blocus pétrolier est-il de faire tomber le pouvoir cubain ?
+Sous-titre : Le but du blocus pétrolier est-il de faire tomber le pouvoir cubain ?
 À l'écran : Question 2. Petit texte : interrogé sur ce but, Trump a répondu : « On verra ce qui se passe avec Cuba » (CBS News)
 Source : https://www.cbsnews.com/news/cuba-us-military-strikes/ ; https://www.aljazeera.com/news/2026/1/22/trump-seeking-regime-change-in-cuba-by-end-of-the-year-us-media-report
 
 [18]
-Texte lu : Et le nickel et le cobalt de l'île ? Certains se demandent si c'est une raison, mais aucune preuve publique ne le montre.
-Sous-titre : Et le nickel et le cobalt de l'île ? Certains se demandent si c'est une raison, mais aucune preuve publique ne le montre.
+Texte lu : Et les métaux de l'île, comme le nickel et le cobalt ? Certains y pensent, mais aucune preuve publique ne le montre.
+Sous-titre : Et les métaux de l'île, comme le nickel et le cobalt ? Certains y pensent, mais aucune preuve publique ne le montre.
 À l'écran : Question 3. Petit texte : environ 4 % des réserves mondiales de cobalt (USGS)
 Source : https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-cobalt.pdf ; https://www.nacionale.com/en/articles/does-cuba-have-cobalt-nickel-reserves-marjorie-taylor-greene-trump-strike-ai-china ; https://jamradio.uk/news/2026/12/25/does-trump-want-cubas-cobalt
 

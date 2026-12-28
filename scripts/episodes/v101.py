@@ -1,7 +1,7 @@
 from outils import texte
 NOM = "actu_cuba_etats_unis_essai1"
 TEXTE = texte(101, {2: .45, 5: .4, 6: .5, 8: .4, 12: .4, 14: .45, 15: .4, 16: .55, 19: .45}, .32)
-DICO = {"Trump": "tʁˈœmp", "Washington": "waʃiŋtˈɔn", "entreprises américaines": "ɑ̃tʁəpʁˈiz ameʁikˈɛn"}
+DICO = {"Trump": "tʁˈœmp", "Washington": "waʃiŋtˈɔn", "les entreprises américaines": "le-z ɑ̃tʁəpʁˈiz ameʁikˈɛn"}
 # Alerte grave sur les faits du jour, violoncelle pour l'histoire, tension pleine en 1962, puis presque rien sous les questions
 MUSIQUE = dict(bpm=92, niveau=-16, accords=[(38, 53, 57), (34, 53, 58), (43, 58, 62), (33, 52, 57)],
     plan=lambda P: (lambda a, z: [(0, "nop"), (a(2), "nogm"), (a(3), "nop"), (a(4), "nogm"), (z(4), ""), (a(5, .1), "nt"), (a(6), "nogm"), (a(7), "nop"), (a(8, .3), "noOgm"), (a(9), "nop"), (a(10), "nogmr"), (z(10), "n"),
