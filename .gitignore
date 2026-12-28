@@ -1,0 +1,6 @@
+modeles_piper/
+travail/
+extraits/
+__pycache__/
+voix_tom/**/*.wav
+outils_voix/

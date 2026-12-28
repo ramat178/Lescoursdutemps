@@ -1,0 +1,47 @@
+name: Fabriquer une video
+on:
+  workflow_dispatch:
+    inputs:
+      numero:
+        description: "Numero de la video (1 a 7, ou une nouvelle)"
+        required: true
+      refaire_voix:
+        description: "Phrases a relire : vide = aucune, tout = toutes, ou s3 s7"
+        required: false
+        default: ""
+  push:
+    paths: [a_fabriquer.txt]   # changer ce fichier lance aussi la fabrication
+permissions:
+  contents: read
+jobs:
+  video:
+    runs-on: windows-latest   # Windows obligatoire : les polices de la serie y sont deja
+    timeout-minutes: 60
+    env: { PYTHONUTF8: "1", NUMERO: "${{ inputs.numero }}", PHRASES: "${{ inputs.refaire_voix }}" }
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.14" }
+      - name: Lire la commande (seulement si a_fabriquer.txt a change)
+        if: github.event_name == 'push'
+        run: |
+          read -r n p < <(grep -v '^#' a_fabriquer.txt | tr -d '\r') || true
+          [[ "$n" =~ ^[0-9]+$ && "$p" =~ ^(tout|[a-z0-9\ ]*)$ ]] || { echo "Commande invalide dans a_fabriquer.txt"; exit 1; }
+          echo "NUMERO=$n" >> "$GITHUB_ENV"; echo "PHRASES=$p" >> "$GITHUB_ENV"
+      - run: pip install -r requirements.txt
+      - run: |
+          choco install ffmpeg-full -y --no-progress || choco install ffmpeg -y --no-progress
+          ffmpeg -version | head -1
+      - run: python preparer.py
+      - run: |
+          [[ "$NUMERO" =~ ^[0-9]+$ ]] || exit 1
+          [[ "$PHRASES" =~ ^(tout|[a-z0-9\ ]*)$ ]] || exit 1
+          if [ "$NUMERO" = 1 ]; then python scripts/fabriquer_v1.py rendu tom --sans-mention
+          else
+            if [ "$PHRASES" = tout ]; then python scripts/episode.py "$NUMERO" voix
+            elif [ -n "$PHRASES" ]; then python scripts/episode.py "$NUMERO" voix $PHRASES; fi
+            python scripts/episode.py "$NUMERO" rendu
+          fi
+      - uses: actions/upload-artifact@v7
+        with: { name: "video-${{ env.NUMERO }}", path: "extraits/*.mp4", if-no-files-found: error }

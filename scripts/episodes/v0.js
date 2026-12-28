@@ -1,0 +1,1 @@
+function drawEP(t){suite(t,[['e1',t=>{ciel('#1d2b3d','#3b4f68');titre(t,S0('e1'),'UN TITRE VRAIMENT BEAUCOUP TROP LONG');etiquette(t,part('e1',.5),'28 juin 1914')}],['e2',t=>aRetenir(t,'e2',[['1914','un long texte qui doit rester dans la carte'],['????','surligné',1],['1918','fin']],'Une phrase de bilan','sur deux lignes'),'noir']])}
