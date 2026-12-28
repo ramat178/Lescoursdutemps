@@ -15,6 +15,9 @@ Autre façon : changer le numéro dans `a_fabriquer.txt`. Exemple : `3` fabrique
 
 Autres commandes : `episode.py 3 voix s5 s9` relit deux phrases, `episode.py 3 planche` donne un aperçu, `episode.py 2 son IMAGES.mp4 SORTIE.mp4` change seulement le son d'une vidéo de `extraits/`.
 
+## Numéros
+1 à 99 : vidéos du programme scolaire. À partir de 101 : série « actu expliquée par l'histoire » (`v101` = Cuba et États-Unis). Les faits récents sont à revérifier juste avant toute publication.
+
 ## Versions utilisées
 Windows 11, Python 3.14.8, piper-tts 1.9.2, onnxruntime 1.32.0, numpy 2.5.5, ffmpeg 9.1, Chrome.
 
