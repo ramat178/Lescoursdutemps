@@ -11,5 +11,5 @@ def plan(P, d, a, z):
 def SONS2(P):
     d, av, _ = reperes(P)
     r = [("papier", av(i, .4), .12) for i in (2, 3, 4, 6, 8, 9, 12, 13, 14, 17)] + [("tampon", d(5, f), .20) for f in (.24, .5, .72)]
-    r += [("tampon", d(9, .78), .24), ("tampon", d(10, .24), .22), ("tampon", d(10, .8), .22), ("impact", av(6, .14), .24), ("impact", av(14, .14), .26)]
+    r += [("tampon", d(9, .78), .24), ("tampon", d(10, .24), .22), ("tampon", d(10, .8), .22), ("impact", av(6, .14), .24), ("impact", av(14, .34), .20)]
     return r + [("tampon", d(12, .7), .22), ("passage", av(16, .12), .09), ("montee", d(18, .5), .05, 1.2)]

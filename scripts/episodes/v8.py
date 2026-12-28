@@ -11,5 +11,5 @@ def plan(P, d, a, z):
 def SONS2(P):
     d, av, _ = reperes(P)
     r = [("tic", .1 + i * .42, .06) for i in range(3)] + [("montee", d(7, .7), .07, 1.2), ("impact", d(7, .74), .40)]
-    r += [("impact", av(i, .14), v) for i, v in ((8, .24), (9, .26), (10, .28), (11, .30), (12, .34), (14, .36))] + [("tampon", d(4, .86), .28)]
+    r += [("impact", av(i, .14), v) for i, v in ((9, .26), (10, .28), (11, .30), (12, .34), (14, .36))] + [("impact", av(8, .34), .20), ("tampon", d(4, .86), .28)]
     return r + [("papier", av(17, .4), .10), ("passage", av(2, .12), .08), ("passage", av(5, .12), .08), ("passage", av(13, .12), .08)]
