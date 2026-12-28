@@ -166,6 +166,7 @@ def chrome(prof, url, *plus):
 
 
 def serveur(tl, ff, etat, fini):
+    verrou = threading.Lock()
     class S(http.server.BaseHTTPRequestHandler):
         def log_message(self, *a): pass
         def rep(self, b=b"", typ="text/plain"):
@@ -177,12 +178,15 @@ def serveur(tl, ff, etat, fini):
             else: self.send_error(404)
         def do_POST(self):
             b = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-            if self.path == "/frame": ff.stdin.write(b); etat["n"] += 1
+            if self.path.startswith("/frame?i="):
+                with verrou:                                  # une image renvoyee deux fois n'est ecrite qu'une fois
+                    if int(self.path[9:]) == etat["n"]: ff.stdin.write(b); etat["n"] += 1
             elif self.path == "/planche": (TRAVAIL / "planche.jpg").write_bytes(b)
             elif self.path == "/error": etat["err"] = b.decode(errors="replace"); fini.set()
             elif self.path == "/done": fini.set()
             self.rep()
-    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), S)
+    class Serveur(http.server.ThreadingHTTPServer): request_queue_size = 128
+    srv = Serveur(("127.0.0.1", 0), S)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 

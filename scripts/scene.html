@@ -167,12 +167,14 @@ function drawC(t){
  captions(t,1360);footer();
 }
 const draw=t=>{g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.clearRect(0,0,W,H);(clip==='V1'?drawV1:clip==='A'?drawA:drawC)(t)};
+// Une connexion peut se perdre sur une machine chargee : on renvoie, le serveur ignore une image deja recue
+const envoyer=async(u,b)=>{for(let k=0;;k++)try{return await fetch(u,{method:'POST',body:b})}catch(e){if(k>=8)throw e;await new Promise(r=>setTimeout(r,250*(k+1)))}};
 (async()=>{
  TL=await(await fetch('/timeline?clip='+clip)).json();
  if(q.get('liste')){const T=q.get('liste').split(',').map(Number),o=document.createElement('canvas'),n=T.length,c=Math.min(n,7);o.width=c*360;o.height=Math.ceil(n/c)*640;const x=o.getContext('2d');T.forEach((t,i)=>{draw(t);x.drawImage(cv,(i%c)*360,Math.floor(i/c)*640,360,640)});const b=await new Promise(r=>o.toBlob(r,'image/jpeg',.9));await fetch('/planche',{method:'POST',body:b});await fetch('/done',{method:'POST'});return}
  const p0=+(q.get('de')||0),p1=+(q.get('a')||1e9);
  const n=Math.round(TL.dur*30);
- for(let i=p0;i<Math.min(n,p1);i++){draw(i/30);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.94));await fetch('/frame',{method:'POST',body:b})}
- await fetch('/done',{method:'POST'});
+ for(let i=p0;i<Math.min(n,p1);i++){draw(i/30);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.94));await envoyer('/frame?i='+(i-p0),b)}
+ await envoyer('/done');
 })().catch(e=>fetch('/error',{method:'POST',body:String(e&&e.stack||e)}));
 </script></body></html>
