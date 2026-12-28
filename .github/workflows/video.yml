@@ -16,8 +16,8 @@ permissions:
 jobs:
   video:
     runs-on: windows-latest   # Windows obligatoire : les polices de la serie y sont deja
-    timeout-minutes: 60
-    env: { PYTHONUTF8: "1", NUMERO: "${{ inputs.numero }}", PHRASES: "${{ inputs.refaire_voix }}" }
+    timeout-minutes: 90
+    env: { PYTHONUTF8: "1", CHROME_OPTIONS: "--disable-gpu", NUMERO: "${{ inputs.numero }}", PHRASES: "${{ inputs.refaire_voix }}" }
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v7

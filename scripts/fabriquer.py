@@ -153,7 +153,7 @@ def images(clip, tl, son, sortie):
     srv = serveur(tl, ff, etat, fini)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as prof:
         ch = chrome(prof, f"http://127.0.0.1:{srv.server_port}/scene.html?clip={clip}")
-        ok = fini.wait(900); ch.terminate(); ch.wait(); time.sleep(1)
+        ok = fini.wait(3000); ch.terminate(); ch.wait(); time.sleep(1)
     ff.stdin.close(); ff.wait(); srv.shutdown()
     if not ok or etat["err"] or ff.returncode:
         raise SystemExit(f"Echec du rendu : {etat} ffmpeg={ff.returncode}")
@@ -162,7 +162,7 @@ def images(clip, tl, son, sortie):
 
 def chrome(prof, url, *plus):
     return subprocess.Popen([CHROME, "--headless=new", f"--user-data-dir={prof}", "--no-first-run", "--disable-extensions",
-                             "--disable-background-timer-throttling", *plus, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                             "--disable-background-timer-throttling", *os.environ.get("CHROME_OPTIONS", "").split(), *plus, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def serveur(tl, ff, etat, fini):

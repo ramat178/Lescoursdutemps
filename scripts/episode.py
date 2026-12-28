@@ -108,7 +108,7 @@ def ouvrir(tl, ff, suite, delai):
 def tranche(tl, a, b, sortie):
     ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", "30", "-i", "-", "-c:v", "libx264", "-threads", "3", "-preset", "medium", "-crf", "19",
         "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", str(sortie)], stdin=subprocess.PIPE)
-    try: n = ouvrir(tl, ff, f"de={a}&a={b}", 500)
+    try: n = ouvrir(tl, ff, f"de={a}&a={b}", 2700)
     finally: ff.stdin.close(); ff.wait()
     if ff.returncode or n != b - a: raise RuntimeError(f"tranche {a}-{b} : {n} images, ffmpeg {ff.returncode}")
 
