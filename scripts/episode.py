@@ -71,16 +71,8 @@ def son(tl, voix):
     return c
 
 def son2(tl, voix):
-    """Son avec musique et effets (musique.py). Volume regle d'un seul coup : la musique ne remonte pas dans les pauses."""
-    import musique as M
-    P = {s["id"]: s for s in tl["segs"]}; cfg = dict(ep.MUSIQUE); cfg["plan"] = cfg["plan"](P); m, v, mu = M.mixer(tl, voix, cfg, ep.SONS2(P))
-    db = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9); par = np.abs(v) > 0
-    print("musique sous la voix : %.1f dB" % (db(mu.mean(0)[par]) - db(v[par])))
-    b, c = F.TRAVAIL / "son2_brut.wav", F.TRAVAIL / "son2.wav"
-    with wave.open(str(b), "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(m * .5, -1, 1).T * 32767).astype("<i2").tobytes())
-    e = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(b), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
-    g = -15 - float(re.findall(r"I:\s+(-[\d.]+) LUFS", e)[-1])
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(b), "-af", f"volume={g:.2f}dB,alimiter=limit=0.82:attack=3:release=60:level=false", "-ar", "48000", str(c)], check=True); return c
+    import musique
+    return musique.piste(tl, voix, ep, F.TRAVAIL)
 
 def servir(tl, ff, etat, fini):
     """Meme serveur que la video 1, plus les images de l'episode. scene.html n'est pas modifie sur le disque."""
@@ -125,7 +117,8 @@ else:
         pts = [float(x) for x in reste[0].split(",")] if reste else [p for s in tl["segs"] for p in (s["start"] + (s["end"] - s["start"]) * .5, s["end"] - .05)]
         ouvrir(tl, None, "liste=" + ",".join(f"{p:.2f}" for p in pts), 90); print(F.TRAVAIL / "planche.jpg")
     elif mode == "son":          # nouveau son sur les images deja montees : son FICHIER_IMAGES NOM_DE_SORTIE
-        fin = F.SORTIE / reste[1]; subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(F.SORTIE / reste[0]), "-i", str(son2(tl, voix)), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(fin)], check=True); print("ok", fin); controle(fin)
+        import musique
+        fin = F.SORTIE / reste[1]; musique.remplacer_son(F.SORTIE / reste[0], son2(tl, voix), fin); print("ok", fin); controle(fin)
     elif mode == "rendu":
         n = round(tl["dur"] * 30); m = n // 2; err = []; A, B = F.TRAVAIL / "a.mp4", F.TRAVAIL / "b.mp4"
         def go(*a):

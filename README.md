@@ -22,7 +22,7 @@ Windows 11, Python 3.14.8, piper-tts 1.9.2, onnxruntime 1.32.0, numpy 2.5.5, ffm
 - `scripts/episode.py` : outil des vidéos 2 à 7. `DICO` contient les prononciations imposées, `TIMBRE` le réglage de la voix.
 - `scripts/episodes/vN.py` : rythme, vitesses, bruitages. `vN.js` : images. `communs.js` : dessins partagés. `v0` : modèle à copier.
 - `scripts/fabriquer_v1.py`, `script_video1.py`, `video1.js`, `voix_tom.py` : vidéo 1. `scene.html` et `fabriquer.py` servent à toutes.
-- `scripts/musique.py` : musique et effets, calculés. Actif seulement si `vN.py` contient `MUSIQUE` (la vidéo 2, à l'essai).
+- `scripts/musique.py` : musique et effets, calculés. Chaque `scripts/episodes/vN.py` contient sa musique (`MUSIQUE`) et ses effets (`SONS2`), `v1.py` compris. La vidéo 5 reste sobre : ni tambour, ni cuivre.
 - `textes_recus/` : textes lus, sous-titres et sources.
 - `voix_tom/` : phrases déjà enregistrées.
 

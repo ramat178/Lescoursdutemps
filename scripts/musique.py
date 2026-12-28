@@ -1,6 +1,7 @@
 """Musique de fond et effets sonores, entierement calcules ici : aucun son telecharge, donc aucun droit a payer.
 Un episode l'active avec MUSIQUE = dict(bpm, accords, plan) et SONS2 = fonction(P) -> [(type, seconde, volume)].
-plan = [(seconde, "couches")] ; couches : c clavier, b basse, a arpege, r rythme, t tension, vide = silence."""
+plan = [(seconde, "couches")] ; les lettres des couches sont expliquees dans musique()."""
+import re, subprocess, wave
 import numpy as np
 SR = 44100; TAU = 6.283185307
 T = lambda d: np.arange(int(d * SR)) / SR
@@ -27,44 +28,86 @@ class Piste:
         a = int(t0 * SR); y = y[max(0, -a):]; a = max(0, a); y = y[:max(0, s.x.shape[1] - a)]
         for c, g in ((0, np.cos((pan + 1) * np.pi / 4)), (1, np.sin((pan + 1) * np.pi / 4))): s.x[c, a:a + len(y)] += v * g * 1.414 * y
 
-def clavier(m, d):
-    """Piano electrique doux."""
-    x = T(d + .5); f = hz(m); e = np.minimum(x / .008, 1) * np.exp(-x * 1.5) * np.clip((d + .5 - x) / .5, 0, 1)
-    return e * (np.sin(TAU * f * x + 1.1 * np.exp(-x * 5) * np.sin(TAU * f * x)) + .10 * np.sin(TAU * f * 4 * x) * np.exp(-x * 12)) * (1 + .12 * np.sin(TAU * 4.6 * x))
-def basse(m, d):
-    x = T(d); f = hz(m); return np.minimum(x / .01, 1) * np.clip((d - x) / .08, 0, 1) * np.exp(-x * .9) * np.tanh(1.5 * (np.sin(TAU * f * x) + .28 * np.sin(TAU * 2 * f * x)))
-def pince(m):
-    x = T(.7); f = hz(m); return np.minimum(x / .003, 1) * (np.sin(TAU * f * x) * np.exp(-x * 9) + .35 * np.sin(TAU * 3 * f * x) * np.exp(-x * 22) + .12 * np.sin(TAU * 6.2 * f * x) * np.exp(-x * 45))
-def grosse(): x = T(.32); return np.sin(TAU * (46 * x + 3.2 * (1 - np.exp(-x * 34)))) * np.exp(-x * 11)
-def claire(R): x = T(.2); return filtre(R.normal(size=len(x)), 900, 6500) * np.exp(-x * 26) + .3 * np.sin(TAU * 190 * x) * np.exp(-x * 30)
-def cymbale(R, k=70): x = T(.1); return filtre(R.normal(size=len(x)), 7000, 14000) * np.exp(-x * k)
+def _cordes(m, d, voix=5, vib=.0035, coupe=1500, graine=1):
+    """Pupitre de cordes : plusieurs archets legerement desaccordes."""
+    R = np.random.default_rng(graine + m); x = T(d); y = np.zeros(len(x)); f0 = hz(m)
+    for _ in range(voix):
+        f = f0 * (1 + R.normal(0, .0028)); ph = TAU * f * x + f / 5.4 * vib * TAU * np.sin(TAU * R.uniform(4.8, 5.8) * x + R.uniform(0, 6)) + R.uniform(0, 6)
+        y += 1.57 * (1 - 2 * np.mod(ph / TAU, 1))
+    return filtre(y / voix, 60, coupe, 1)
+def tenue(m, d, coupe=900): x = T(d); return _cordes(m, d, 5, .004, coupe) * np.minimum(x / .9, 1) ** 1.5 * np.clip((d - x) / .9, 0, 1)
+def archet(m, fort):                    # note courte et nerveuse
+    x = T(.34); R = np.random.default_rng(m); y = _cordes(m, .34, 4, 0, 1500 + 1300 * fort) + .35 * filtre(R.normal(size=len(x)), 700, 3500) * np.exp(-x * 60)
+    return y * np.minimum(x / .012, 1) * np.exp(-x * 9)
+def cuivre(m, d):                       # cuivres graves qui enflent
+    x = T(d); e = np.minimum(x / (.45 * d), 1) ** 1.4 * np.clip((d - x) / (.3 * d), 0, 1); y = np.zeros(len(x))
+    for k in (-.004, 0, .0045):
+        for h in range(1, 13): y += np.sin(TAU * hz(m) * (1 + k) * h * x + h * k * 900) / h ** .8 * e ** (1 + .28 * h)
+    return np.tanh(.7 * filtre(y / 3, 50, 1700, 1))
+def tambour(R, fort=1.0):               # gros tambour de guerre
+    x = T(1.1); return (np.sin(TAU * (58 * x + 2.6 * (1 - np.exp(-x * 26)))) + .45 * np.sin(TAU * (97 * x + 2 * (1 - np.exp(-x * 30)))) * np.exp(-x * 5)) * np.exp(-x * 5.2) + .5 * fort * filtre(R.normal(size=len(x)), 120, 1100) * np.exp(-x * 24)
+def caisse(R, k=20):                    # caisse claire militaire
+    x = T(.26); return filtre(R.normal(size=len(x)), 1100, 7000, 1) * np.exp(-x * k) + .55 * np.sin(TAU * (186 * x + .5 * (1 - np.exp(-x * 60)))) * np.exp(-x * 26)
+def glas(m): x = T(4.5); return sum(a * np.sin(TAU * hz(m) * r * x) * np.exp(-x * k) for r, a, k in ((.5, .5, .7), (1, 1, 1), (1.19, .55, 1.4), (1.5, .35, 1.8), (2, .5, 2.2), (2.74, .22, 3.4), (4.07, .12, 5))) * np.minimum(x / .004, 1)
+
+def solo(m, d):                         # violoncelle seul, qui chante
+    x = T(d); return _cordes(m, d, 2, .006, 1500) * np.minimum(x / .16, 1) ** 1.3 * np.clip((d - x) / .35, 0, 1) * (.8 + .2 * np.sin(np.pi * x / d))
+def enclume(m):                         # metal frappe, bruit d'usine
+    x = T(.7); return sum(a * np.sin(TAU * hz(m) * r * x) * np.exp(-x * k) for r, a, k in ((1, 1, 9), (2.76, .6, 13), (5.4, .35, 20), (8.9, .15, 32))) * np.minimum(x / .001, 1)
+def canon(R):                           # artillerie au loin
+    x = T(2.4); return filtre(R.normal(size=len(x)), 35, 260) * np.minimum(x / .05, 1) * np.exp(-x * 2.1) * 2.2
+def bois(f): x = T(.09); return np.sin(TAU * f * x) * np.exp(-x * 75)
+# Melodie du violoncelle : (temps de depart, duree en temps, note de l'accord 0 basse 1 tierce 2 quinte), une phrase de 4 mesures
+CHANT = [[(0, 3, 2), (3, 1, 1)], [(0, 2, 1), (2, 2, 2)], [(0, 1.5, 2), (1.5, .5, 1), (2, 2, 0)], [(0, 4, 1)]]
 
 def musique(dur, bpm, accords, plan, graine=11):
-    R = np.random.default_rng(graine); b = 60 / bpm; p, sec = Piste(dur), Piste(dur)
+    """accords = [(basse, tierce, quinte)] en notes MIDI. couches : n nappe grave, o cordes nerveuses, O pareil une octave plus haut,
+    g gros tambours, G rythme de guerre complet, m caisse claire de marche, c cuivres, d glas, p pulsation,
+    s violoncelle seul, e enclume d'usine, r canons au loin, t tic-tac de bois, vide = silence."""
+    R = np.random.default_rng(graine); b = 60 / bpm; p, sec = Piste(dur), Piste(dur); memo = {}
+    def garde(cle, f):
+        if cle not in memo: memo[cle] = f()
+        return memo[cle]
     def couches(t):
         c = ""
         for a, k in plan:
-            if t >= a - 1e-3: c = k
+            if t >= a - .06: c = k
         return c
+    def fin(t): return min([a for a, _ in plan if a > t + .06] + [dur])
     for i in range(int(dur / (4 * b)) + 1):
-        t0 = i * 4 * b; ac = accords[i % len(accords)]; bas = ac[0]
+        t0 = i * 4 * b; bas, ti, qu = accords[i % len(accords)]
         for q in range(16):
-            t = t0 + q * b / 4 + (b * .035 if q % 2 else 0) ; c = couches(t)
-            if "c" in c and q in (0, 10):
-                for j, m in enumerate(ac[1:]): p.add(t + j * .018, clavier(m, b * (2.4 if q == 0 else 1.4)), .085 * (1 if q == 0 else .7), (-.35, 0, .35, .15)[j % 4])
-            if "b" in c and q in (0, 6, 10): sec.add(t, basse(bas, b * (1.3 if q == 0 else .8)), .20 if q == 0 else .14)
-            if "a" in c and q % 2 == 0: p.add(t, pince(ac[1 + (q // 2 * 2 + i) % (len(ac) - 1)] + 12), .05 * R.uniform(.7, 1), .5 * (-1) ** (q // 2))
-            if "r" in c:
-                if q in (0, 7, 10): sec.add(t, grosse(), .30 if q == 0 else .2)
-                if q in (4, 12): p.add(t, claire(R), .075)
-                if q % 2 == 0 or R.random() < .25: sec.add(t, cymbale(R), .045 * R.uniform(.5, 1), .3)
-            if "t" in c:
-                sec.add(t, basse(bas + (12 if q % 4 == 2 else 0), b * .2), .13 if q % 4 == 0 else .085)
-                if q == 0:
-                    x = T(4 * b + .6)
-                    for m, pan in ((bas + 24, -.5), (bas + 31, .5)): p.add(t, filtre(sum(np.sin(TAU * hz(m) * k * z * x) / k for k in (1, 2, 3, 4, 5) for z in (1, 1.004)), None, 900) * np.minimum(x / .5, 1) * np.clip((4 * b + .6 - x) / .6, 0, 1), .020, pan)
-    y = echo(p.x) + sec.x; t = np.arange(y.shape[1]) / SR
-    return y * np.clip(t / .8, 0, 1) * np.clip((dur - t) / 1.8, 0, 1)
+            t = t0 + q * b / 4; c = couches(t); h = R.uniform(-.006, .006); fo = 1 if q % 8 == 0 else .72 if q % 4 == 0 else .5
+            if not c: continue
+            if ("n" in c or "c" in c) and (q == 0 or couches(t - b / 4) != c):
+                d = min((16 - q) * b / 4 + .7, fin(t) - t + .5)
+                if d > 1:
+                    if "n" in c:
+                        for m, pan, v in ((bas, 0, .075), (bas + 12, -.4, .05), (qu, .4, .035), (ti, .1, .03)): p.add(t, tenue(m, d), v, pan)
+                    if "c" in c:
+                        for m, pan in ((bas, 0), (bas + 7, -.25), (bas + 12, .25)): p.add(t, cuivre(m, min(d, 4 * b)), .055, pan)
+            for L, o, v in (("o", 0, .15), ("O", 12, .11)):
+                if L in c and q % 2 == 0:
+                    n = (bas + 12, bas + 12, qu, bas + 12, ti, bas + 12, qu, ti)[q // 2] + o; ac = 1.0 if q in (0, 6, 12) else .62
+                    p.add(t + h, garde(("a", n, ac), lambda: archet(n, ac)), v * ac, -.35 if o == 0 else .35)
+            if "p" in c and q in (0, 2): sec.add(t, garde("pouls", lambda: filtre(tambour(R, 0), None, 160)), .16 if q == 0 else .09)
+            if "g" in c and q in (0, 10, 12): p.add(t + h, tambour(R), .20 * (1 if q == 0 else .6), -.15)
+            if "G" in c and q in (0, 3, 6, 8, 11, 12, 14): p.add(t + h, tambour(R), .23 * (1, .45, .6, .9, .45, .7, .5)[(0, 3, 6, 8, 11, 12, 14).index(q)], .2 * (-1) ** q)
+            if "m" in c:
+                if q in (4, 7, 8, 10, 12, 14, 15): p.add(t + h, caisse(R), .10 * (1 if q in (4, 12) else .5), .12)
+                if q == 15 and i % 2:            # petit roulement avant la mesure suivante
+                    for k in range(6): p.add(t - b / 2 + k * b / 8, caisse(R, 34), .022 + .011 * k, .12)
+            if "d" in c and fin(t) - t > 2 and (couches(t - b / 4) != c or (q == 0 and i % 2 == 0 and t - max(a for a, _ in plan if a <= t + .06) > 2)): p.add(t, glas(bas + 24), .10, .1)
+            if "s" in c:
+                for k, l, v in CHANT[i % 4]:
+                    if q == 4 * k:
+                        m = (bas, ti, qu)[v]; m += 12 * int(np.ceil(max(0, 50 - m) / 12)); l = min(l * b + .25, fin(t) - t + .3)
+                        if l > .4: p.add(t, solo(m, l), .10, .15)
+            if "e" in c and q in (0, 6, 8, 14): p.add(t + h, garde(("e", q), lambda: enclume(74 if q in (0, 8) else 69)), .045 * (1 if q in (0, 8) else .55), .45)
+            if "r" in c and q in ((2, 11) if i % 2 else (7,)): p.add(t + R.uniform(0, .2), canon(R), .13, R.uniform(-.6, .6))
+            if "t" in c and q % 4 == 0: sec.add(t, garde(("t", q % 8), lambda: bois(1250 if q % 8 else 1650)), .05, -.3)
+    y = echo(p.x, 2.6, .34) + sec.x; t = np.arange(y.shape[1]) / SR
+    return y * np.clip(t / .3, 0, 1) * np.clip((dur - t) / 1.8, 0, 1)
 
 class Effets(Piste):
     """Chaque effet est place juste avant le mot, jamais dessus."""
@@ -93,6 +136,13 @@ class Effets(Piste):
         x = T(d); s.add(t, s.bruit(d, 90, 700) * np.sin(np.pi * x / d), v)
         for _ in range(int(d * 9)): s.add(t + s.R.uniform(0, d), s.bruit(.02, 1500, 8000) * np.exp(-T(.02) * 260), v * s.R.uniform(.5, 2), s.R.uniform(-.6, .6))
 
+    def tic(s, t, v=.06): x = T(.05); s.add(t, np.sin(TAU * 1400 * x) * np.exp(-x * 110) * np.minimum(x / .001, 1), v)
+    def papier(s, t, v=.10):            # feuille que l'on tourne
+        x = T(.3); s.add(t, s.bruit(.3, 900, 8000) * np.sin(np.pi * x / .3) ** 2 * (.6 + .4 * np.sin(TAU * 23 * x)), v, .1)
+    def tampon(s, t, v=.30): s.impact(t, v); s.add(t, s.bruit(.06, 300, 4000) * np.exp(-T(.06) * 70), v * .4)
+    def obus(s, t, v=.10): s.add(t, canon(s.R), v, s.R.uniform(-.5, .5))
+    def cloche(s, t, v=.08, m=62): s.add(t, glas(m), v)
+
 def mixer(tl, voix, cfg, sons):
     """Renvoie (stereo, musique seule). La musique baisse d'elle-meme sous la voix."""
     dur = tl["dur"]; n = int(dur * SR); v = np.zeros(n)
@@ -100,4 +150,25 @@ def mixer(tl, voix, cfg, sons):
     mu = musique(dur, cfg["bpm"], cfg["accords"], cfg["plan"])[:, :n]; ef = Effets(dur)
     for nom, *a in sons: getattr(ef, nom)(*a)
     k = int(.25 * SR); cs = np.cumsum(np.pad(v ** 2, (k // 2 + 1, k // 2))); env = np.sqrt(np.maximum(cs[k // 2 * 2 + 1:] - cs[:-(k // 2 * 2 + 1)], 0) / k); env = np.pad(env, (0, n - len(env)), "edge") if len(env) < n else env[:n]; baisse = 1 - .45 * np.clip(env / .05, 0, 1)
-    mu = mu * baisse * cfg.get("volume", 1.0); return v + mu + echo(ef.x, 1.0, .12)[:, :n], v, mu
+    mu = mu * baisse; par = np.abs(v) > 0; db = lambda x: 20 * np.log10(np.sqrt((filtre(x, 150, 4000) ** 2)[par].mean()) + 1e-9)
+    niv = cfg.get("niveau", -16); mu *= 10 ** ((niv + db(v) - db(mu.mean(0))) / 20)
+    fm, fv = filtre(mu.mean(0), 150, 4000), filtre(v, 150, 4000); xs, ys = [0], [1.0]     # phrase dite plus bas : la musique baisse aussi
+    for s in tl["segs"]:
+        a, b = int(s["start"] * SR), min(n, int(s["end"] * SR)); g = min(1, 10 ** ((niv + 1.5) / 20) * np.sqrt((fv[a:b] ** 2).mean() / ((fm[a:b] ** 2).mean() + 1e-12))); xs += [a, b]; ys += [g, g]
+    mu *= np.interp(np.arange(n), xs, ys); mu = .16 * np.tanh(mu / .16); return v + mu + echo(ef.x, 1.0, .12)[:, :n], v, mu
+
+def piste(tl, voix, ep, travail):
+    """Ecrit le son complet d'un episode (voix, musique, effets) et renvoie le fichier.
+    Volume regle d'un seul coup : la musique ne remonte pas dans les pauses."""
+    P = {s["id"]: s for s in tl["segs"]}; cfg = dict(ep.MUSIQUE); cfg["plan"] = cfg["plan"](P); m, v, mu = mixer(tl, voix, cfg, ep.SONS2(P))
+    db = lambda x: 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-9); par = np.abs(v) > 0
+    print("musique sous la voix : %.1f dB" % (db(mu.mean(0)[par]) - db(v[par])))
+    b, c = travail / "son2_brut.wav", travail / "son2.wav"
+    with wave.open(str(b), "wb") as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(m * .5, -1, 1).T * 32767).astype("<i2").tobytes())
+    e = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(b), "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
+    g = -15 - float(re.findall(r"I:\s+(-[\d.]+) LUFS", e)[-1])
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(b), "-af", f"volume={g:.2f}dB,alimiter=limit=0.82:attack=3:release=60:level=false", "-ar", "48000", str(c)], check=True); return c
+
+def remplacer_son(images, son, sortie):
+    """Nouveau son sur des images deja montees, sans les recompresser."""
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(images), "-i", str(son), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(sortie)], check=True)
