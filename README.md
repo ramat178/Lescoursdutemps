@@ -2,7 +2,7 @@
 
 Fabrique des vidéos verticales (1080 x 1920, 30 images/s) : voix, images, bruitages, musique et sous-titres. Toutes les images sont dessinées par le code. Aucune photo, aucun son externe.
 
-Vidéos 1 à 7 : Première Guerre mondiale (3e). Vidéos 8 à 13 : démocraties fragilisées et totalitarismes (3e).
+Vidéos 1 à 7 : Première Guerre mondiale (3e). Vidéos 8 à 13 : démocraties fragilisées et totalitarismes (3e). Vidéos 14 à 21 : Seconde Guerre mondiale (3e).
 
 ## Lancer une vidéo sur GitHub
 Onglet **Actions**, « Fabriquer une video », bouton **Run workflow**, numéro de la vidéo. Le fichier mp4 se récupère en bas de la page du lancement.
@@ -12,7 +12,7 @@ Autre façon : changer le numéro dans `a_fabriquer.txt`. Exemple : `3` fabrique
 ## Lancer une vidéo sur un ordinateur Windows
     pip install -r requirements.txt
     python preparer.py
-    python scripts/episode.py 3 rendu                              (vidéos 2 à 13)
+    python scripts/episode.py 3 rendu                              (vidéos 2 à 21)
     python scripts/fabriquer_v1.py rendu tom --sans-mention        (vidéo 1)
 
 Autres commandes : `episode.py 3 voix s5 s9` relit deux phrases, `episode.py 3 planche` donne un aperçu, `episode.py 2 son IMAGES.mp4 SORTIE.mp4` change seulement le son d'une vidéo de `extraits/`.
@@ -21,10 +21,10 @@ Autres commandes : `episode.py 3 voix s5 s9` relit deux phrases, `episode.py 3 p
 Windows 11, Python 3.14.8, piper-tts 1.9.2, onnxruntime 1.32.0, numpy 2.5.5, ffmpeg 9.1, Chrome.
 
 ## Contenu
-- `scripts/episode.py` : outil des vidéos 2 à 13. `DICO` contient les prononciations imposées, `TIMBRE` le réglage de la voix.
+- `scripts/episode.py` : outil des vidéos 2 à 21. `DICO` contient les prononciations imposées, `TIMBRE` le réglage de la voix.
 - `scripts/episodes/vN.py` : rythme, vitesses, bruitages. `vN.js` : images. `communs.js` : dessins partagés. `v0` : modèle à copier.
 - `scripts/fabriquer_v1.py`, `script_video1.py`, `video1.js`, `voix_tom.py` : vidéo 1. `scene.html` et `fabriquer.py` servent à toutes.
-- `scripts/musique.py` : musique et effets, calculés. Chaque `scripts/episodes/vN.py` contient sa musique (`MUSIQUE`) et ses effets (`SONS2`), `v1.py` compris. Les vidéos 5 et 11 restent sobres : ni tambour, ni cuivre.
+- `scripts/musique.py` : musique et effets, calculés. Chaque `scripts/episodes/vN.py` contient sa musique (`MUSIQUE`) et ses effets (`SONS2`), `v1.py` compris. Les vidéos 5, 11 et 16 restent sobres : ni tambour, ni cuivre.
 - `textes_recus/` : textes lus, sous-titres et sources.
 - `voix_tom/` : phrases déjà enregistrées.
 

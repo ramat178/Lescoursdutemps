@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       numero:
-        description: "Numero de la video (1 a 13, ou une nouvelle)"
+        description: "Numero de la video (1 a 21, ou une nouvelle)"
         required: true
       refaire_voix:
         description: "Phrases a relire : vide = aucune, tout = toutes, ou s3 s7"
