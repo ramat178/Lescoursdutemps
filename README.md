@@ -33,11 +33,11 @@ Windows 11, Python 3.14.8, piper-tts 1.9.2, onnxruntime 1.32.0, numpy 2.5.5, ffm
 
 ## Droits
 - **Polices Bahnschrift, Impact, Georgia, Segoe (Microsoft)** : interdit de les copier ici. L'outil utilise celles installées avec Windows.
-- **Voix Piper `fr_FR-tom-medium`** : [fiche du modèle](https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/tom/medium/MODEL_CARD), licence AGPLv3 indiquée. Le modèle est téléchargé, pas copié ici. Ne jamais présenter cette voix comme celle d'une vraie personne. Indiquer « Voix et images générées par IA » dans la description.
+- **Voix Piper `fr_FR-tom-medium`** : [fiche du modèle](https://huggingface.co/rhasspy/piper-voices/blob/main/fr/fr_FR/tom/medium/MODEL_CARD), licence AGPLv3 indiquée. Le modèle est téléchargé, pas copié ici. Ne jamais présenter cette voix comme celle d'une vraie personne.
 - **Images, musique et bruitages** : créés par ce code.
 
 ## Publier avec Buffer
 - `scripts/buffer_test.py` (« Tester la liaison Buffer ») : lit les pages reliées, ne publie rien.
 - `lots/NOM.json` : les vidéos d'un lot, avec l'heure de Paris et le texte de chaque réseau. Modèle : `lots/essai.json`.
 - « Programmer un lot dans Buffer » : essai à blanc par défaut. Pour un vrai envoi, il faut `"valide": true` dans le lot **et** `PROGRAMMER` au lancement. Le propriétaire de la chaîne valide chaque lot avant.
-- La mention « généré par IA » est envoyée aux trois réseaux.
+- Signalement IA : envoyé à TikTok et Instagram, pas à YouTube (animation non réaliste, [dispensée](https://support.google.com/youtube/answer/14328491)).

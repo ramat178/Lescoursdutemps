@@ -38,9 +38,10 @@ def verifier(lot, presents, maintenant):
     return posts, err
 
 def details(r, p):
-    """Reglages propres au reseau. isAiGenerated : la mention IA est toujours envoyee."""
+    """Reglages propres au reseau. isAiGenerated : signalement IA du reseau. Pas sur YouTube : une animation non realiste
+    en est dispensee (https://support.google.com/youtube/answer/14328491). TikTok et Instagram : decision en attente."""
     return {r: {"tiktok": {"isAiGenerated": True}, "instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True},
-                "youtube": {"type": "short", "title": p.get("titre"), "categoryId": "27", "privacy": "public", "madeForKids": False, "isAiGenerated": True}}[r]}
+                "youtube": {"type": "short", "title": p.get("titre"), "categoryId": "27", "privacy": "public", "madeForKids": False, "isAiGenerated": False}}[r]}
 
 def envoyer(fichier, org):
     """Envoie le mp4 a Buffer et attend qu'il soit pret. Renvoie son identifiant."""
