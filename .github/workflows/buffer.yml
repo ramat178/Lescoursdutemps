@@ -1,0 +1,13 @@
+name: Tester la liaison Buffer (lecture seule)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/buffer_test.py
+        env: { BUFFER_API_KEY: "${{ secrets.BUFFER_API_KEY }}" }
