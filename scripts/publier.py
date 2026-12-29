@@ -1,6 +1,7 @@
 """Met un lot de videos dans Buffer, aux heures ecrites dans lots/NOM.json (heure de Paris).
 Usage : python scripts/publier.py NOM            essai a blanc : verifie tout, n'envoie rien
         python scripts/publier.py NOM VERIFIER   relit dans Buffer les posts du lot : heure, texte, video
+        python scripts/publier.py NOM DEDOUBLONNER efface les copies en trop d'un post programme
         python scripts/publier.py NOM PROGRAMMER envoie et programme, seulement si le lot contient "valide": true
 Le proprietaire valide chaque lot : ne jamais ecrire "valide": true sans son accord."""
 import datetime as dt, json, os, pathlib, re, subprocess, sys, tempfile, time, urllib.error, urllib.request, zoneinfo
@@ -59,11 +60,29 @@ def envoyer(fichier, org):
         n = demande("query { assets(input: { organizationId: %s, ids: [%s] }) { edges { node { status } } } }" % (q(org), q(ident)))["assets"]["edges"]; etat = n[0]["node"]["status"] if n else "processing"
     return ident
 
+def lire_posts(org, champs):
+    """Tous les posts de Buffer. Sans filtre d'etat : avec certains filtres, Buffer a renvoye une liste vide (29/12/2026)."""
+    r, suite = [], None
+    while True:
+        d = demande("query { posts(first: 100%s, input: { organizationId: %s }) { edges { node { id channelId dueAt createdAt %s } } pageInfo { hasNextPage endCursor } } }" % (f", after: {q(suite)}" if suite else "", q(org), champs))["posts"]
+        r += [e["node"] for e in d["edges"]]
+        if not d["pageInfo"]["hasNextPage"]: return r
+        suite = d["pageInfo"]["endCursor"]
+
+def dedoublonner(posts, canaux, org):
+    """Si un post du lot existe en plusieurs copies programmees (meme page, meme heure, meme texte), garde la premiere et efface les autres."""
+    notes = lire_posts(org, "status text")
+    for f, r, h, p in posts:
+        n = sorted([x for x in notes if x["status"] == "scheduled" and x["channelId"] == canaux[r] and x["dueAt"] and date(x["dueAt"]) == h and x["text"].strip() == p["texte"].strip()], key=lambda x: x["createdAt"])
+        for x in n[1:]:
+            d = demande("mutation { deletePost(input: { id: %s }) { __typename ... on VoidMutationError { message } } }" % q(x["id"]))["deletePost"]
+            print("copie effacee :" if d["__typename"] == "DeletePostSuccess" else f"ECHEC {d.get('message')} :", r, f, x["createdAt"])
+
 def relire(posts, canaux, org, tmp):
     """Compare chaque post du lot avec ce que Buffer a garde. Lecture seule."""
-    q1 = """query { posts(first: 100, input: { organizationId: %s, filter: { status: [scheduled, sending, sent, error, needs_approval, draft] } }) { edges { node { channelId dueAt status text schedulingType error { message }
-        assets { source ... on VideoAsset { video { durationMs width height } } } metadata { ... on CommonPostMetadata { type } ... on YoutubePostMetadata { title privacy isAiGenerated } ... on TiktokPostMetadata { isAiGenerated } ... on InstagramPostMetadata { shouldShareToFeed isAiGenerated } } } } } }""" % q(org)
-    notes = [e["node"] for e in demande(q1)["posts"]["edges"]]; print("posts dans Buffer :", len(notes)); pb, memo = 0, {}
+    champs = """status text schedulingType error { message } assets { source ... on VideoAsset { video { durationMs width height } } }
+        metadata { ... on CommonPostMetadata { type } ... on YoutubePostMetadata { title privacy isAiGenerated } ... on TiktokPostMetadata { isAiGenerated } ... on InstagramPostMetadata { shouldShareToFeed isAiGenerated } }"""
+    notes = lire_posts(org, champs); print("posts dans Buffer :", len(notes)); pb, memo = 0, {}
     for f, r, h, p in sorted(posts, key=lambda x: (x[2], x[1])):
         n = [x for x in notes if x["channelId"] == canaux[r] and x["dueAt"] and date(x["dueAt"]) == h]; ou = f"{h.astimezone(PARIS):%d/%m %H:%M} {r:<9} {f}"
         if len(n) != 1: print("PROBLEME", ou, f": {len(n)} post trouve"); pb += 1; continue
@@ -102,18 +121,15 @@ def principal(nom, mode):
         canaux[c["service"]] = c["id"]
         if c["isDisconnected"] or c["isLocked"]: err.append(f"{c['service']} : page a reconnecter dans Buffer")
     err += [f"{r} : page non reliee a Buffer" for r in sorted({p[1] for p in posts} - set(canaux))]
+    if mode == "DEDOUBLONNER": return dedoublonner(posts, canaux, org)
     if mode == "VERIFIER":
         with tempfile.TemporaryDirectory() as tmp: return relire(posts, canaux, org, tmp)
     # posts deja dans Buffer : evite de publier deux fois si on relance
-    deja, attente, suite = set(), {}, None
-    while True:
-        d = demande("query { posts(first: 100%s, input: { organizationId: %s, filter: { status: [scheduled, sending, sent, needs_approval] } }) { edges { node { channelId dueAt status } } pageInfo { hasNextPage endCursor } } }" % (f", after: {q(suite)}" if suite else "", q(org)))["posts"]
-        for e in d["edges"]:
-            n = e["node"]
+    deja, attente = set(), {}
+    for n in lire_posts(org, "status"):
+        if n["status"] in ("scheduled", "sending", "sent", "needs_approval"):
             if n["dueAt"]: deja.add((n["channelId"], date(n["dueAt"])))
-            if n["status"] == "scheduled": attente[n["channelId"]] = attente.get(n["channelId"], 0) + 1
-        if not d["pageInfo"]["hasNextPage"]: break
-        suite = d["pageInfo"]["endCursor"]
+            if n["status"] != "sent": attente[n["channelId"]] = attente.get(n["channelId"], 0) + 1
     reste = [p for p in posts if (canaux.get(p[1]), p[2]) not in deja]
     for r in RESEAUX:
         n = attente.get(canaux.get(r), 0) + sum(p[1] == r for p in reste)
