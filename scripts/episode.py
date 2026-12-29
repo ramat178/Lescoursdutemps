@@ -13,7 +13,7 @@ SV = F.RACINE / "voix_tom" / f"v{N}"; SR = F.SR
 # Mots que l'outil lit mal : prononciation imposee (la ponctuation doit rester dans les crochets)
 DICO = {"Sarajevo": "saʁajevˈo", "ottoman": "ɔtomˈɑ̃", "Réponds": "ʁepˈɔ̃", "Lemkin": "lɛmkˈin", "diktat": "diktˈat", "emprunts": "ɑ̃pʁˈœ̃", "emprunt": "ɑ̃pʁˈœ̃", "combats": "kɔ̃bˈa", "Génocide": "ʒenosˈidə", "Autriche-Hongrie": "otʁˈiʃ ɔ̃ɡʁˈi", "austro-hongrois": "ostʁˈo ɔ̃ɡʁwˈa", "Alsace-Lorraine": "alzˈas loʁˈɛn", "quatre août": "kˈatʁə ˈut",
     # Chapitre sur l'entre-deux-guerres (videos 8 a 13)
-    "à New York": "a nujˈɔʁk", "À New York": "a nujˈɔʁk", "à Dachau": "a dakˈao", "le Reichstag": "lə ʁajʃtˈaɡ", "le Führer": "lə fyʁˈœʁ", "La Gestapo": "la ɡɛstapˈo", "Hitler": "itlˈɛʁ", "Iejov": "jeʒˈɔf", "Nikolaï": "nikolaˈi", "Hindenburg": "indɛnbˈuʁ", "Reichstag": "ʁajʃtˈaɡ", "Dachau": "dakˈao", "Führer": "fyʁˈœʁ", "boycott": "bɔjkˈɔt", "Gestapo": "ɡɛstapˈo", "Nuremberg": "nyʁɑ̃bˈɛʁ",
+    "à New York": "a nujˈɔʁk", "À New York": "a nujˈɔʁk", "à Dachau": "a daʃˈo", "le Reichstag": "lə ʁajʃtˈaɡ", "le Führer": "lə fyʁˈœʁ", "La Gestapo": "la ɡɛstapˈo", "Hitler": "itlˈɛʁ", "Iejov": "jeʒˈɔf", "Nikolaï": "nikolaˈi", "Hindenburg": "indɛnbˈuʁ", "Reichstag": "ʁajʃtˈaɡ", "Dachau": "daʃˈo", "Führer": "fyʁˈœʁ", "boycott": "bɔjkˈɔt", "Gestapo": "ɡɛstapˈo", "Nuremberg": "nyʁɑ̃bˈɛʁ",
     "New York": "nujˈɔʁk", "gagnent": "ɡˈaɲ", "gagné": "ɡaɲˈe", "campagnes": "kɑ̃pˈaɲ", "signent": "sˈiɲ", "Matignon": "matiɲˈɔ̃", **getattr(ep, "DICO", {})}
 TIMBRE = "volume=-5dB,bass=g=4.5:f=170:w=0.7,equalizer=f=350:t=q:w=1:g=-1,treble=g=-1.5:f=7000"
 
