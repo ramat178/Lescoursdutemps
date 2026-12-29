@@ -38,10 +38,9 @@ def verifier(lot, presents, maintenant):
     return posts, err
 
 def details(r, p):
-    """Reglages propres au reseau. isAiGenerated : signalement IA du reseau. Pas sur YouTube : une animation non realiste
-    en est dispensee (https://support.google.com/youtube/answer/14328491). TikTok et Instagram : decision en attente."""
-    return {r: {"tiktok": {"isAiGenerated": True}, "instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True},
-                "youtube": {"type": "short", "title": p.get("titre"), "categoryId": "27", "privacy": "public", "madeForKids": False, "isAiGenerated": False}}[r]}
+    """Reglages propres au reseau. Le signalement IA n'est envoye nulle part : choix du proprietaire de la chaine."""
+    return {r: {"tiktok": {}, "instagram": {"type": "reel", "shouldShareToFeed": True},
+                "youtube": {"type": "short", "title": p.get("titre"), "categoryId": "27", "privacy": "public", "madeForKids": False}}[r]}
 
 def envoyer(fichier, org):
     """Envoie le mp4 a Buffer et attend qu'il soit pret. Renvoie son identifiant."""
@@ -95,7 +94,7 @@ def principal(nom, mode):
             subprocess.run(["gh", "release", "download", "videos", "-p", f, "-D", tmp], check=True); ident = envoyer(pathlib.Path(tmp) / f, org)
             for _, r, h, p in [x for x in reste if x[0] == f]:
                 e = {"text": p["texte"], "channelId": canaux[r], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": h.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-                     "needsApproval": False, "aiAssisted": True, "assets": [{"video": {"id": ident}}], "metadata": details(r, p)}
+                     "needsApproval": False, "assets": [{"video": {"id": ident}}], "metadata": details(r, p)}
                 d = demande("mutation($e: CreatePostInput!) { createPost(input: $e) { __typename ... on PostActionSuccess { post { id status } } ... on MutationError { message } } }", {"e": e})["createPost"]
                 if d["__typename"] != "PostActionSuccess": sys.exit(f"Buffer refuse {f} sur {r} : {d.get('message')}. Les posts d'avant sont programmes ; relancer reprend ici.")
                 print("programme :", r, f, d["post"]["status"], flush=True)
