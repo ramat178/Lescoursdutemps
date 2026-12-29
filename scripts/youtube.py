@@ -40,13 +40,16 @@ def lire():
         page += 1
 
 def repere(f): return "youtube-" + f     # une video ne sort qu'une fois sur YouTube
+def meme(n, f, p):
+    """La video de Zernio n est-elle la video f du lot ? Par repere, sinon par titre YouTube (double securite contre les doublons)."""
+    return n.get("externalId") == repere(f) or (cible(n).get("platformSpecificData") or {}).get("title") == p["titre"]
 def cible(n): return next((x for x in n.get("platforms", []) if x.get("platform") == "youtube"), {})
 
 def relire(posts):
     notes, pb = lire(), 0; print("videos dans Zernio :", len(notes))
     with tempfile.TemporaryDirectory() as tmp:
         for f, _, h, p in posts:
-            n = [x for x in notes if x.get("externalId") == repere(f)]; ou = f"{h.astimezone(P.PARIS):%d/%m %H:%M} {f}"
+            n = [x for x in notes if meme(x, f, p)]; ou = f"{h.astimezone(P.PARIS):%d/%m %H:%M} {f}"
             if len(n) != 1: print("PROBLEME", ou, f": {len(n)} trouvee"); pb += 1; continue
             n = n[0]; c = cible(n); s = c.get("platformSpecificData") or {}; faux = []
             if n["status"] not in ("scheduled", "publishing", "published"): faux.append(f"etat {n['status']} {c.get('errorMessage') or ''}")
@@ -75,8 +78,8 @@ def principal(nom, mode):
     presents = {a["name"]: a["size"] for a in json.loads(subprocess.run(["gh", "release", "view", "videos", "--json", "assets"], capture_output=True, text=True, check=True).stdout)["assets"]}
     posts, err = P.verifier(lot, presents, dt.datetime.now(P.UTC)); posts.sort(key=lambda x: x[2]); compte = chaine()
     if mode == "VERIFIER": return relire(posts)
-    deja = {n.get("externalId") for n in lire() if n["status"] != "failed"}; reste = [x for x in posts if repere(x[0]) not in deja]
-    for f, _, h, _ in posts: print(f"{h.astimezone(P.PARIS):%d/%m/%Y %H:%M}  youtube   {f}" + ("  (deja dans Zernio)" if repere(f) in deja else ""))
+    notes = [n for n in lire() if n["status"] != "failed"]; deja = {x[0] for x in posts if any(meme(n, x[0], x[3]) for n in notes)}; reste = [x for x in posts if x[0] not in deja]
+    for f, _, h, _ in posts: print(f"{h.astimezone(P.PARIS):%d/%m/%Y %H:%M}  youtube   {f}" + ("  (deja dans Zernio)" if f in deja else ""))
     if err:
         m = "A corriger avant l'envoi :\n- " + "\n- ".join(err)
         if reel: sys.exit(m)
