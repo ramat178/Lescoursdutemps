@@ -2,8 +2,8 @@
 La cle vient du secret GitHub BUFFER_API_KEY. Le depot est public : ni la cle, ni l'e-mail, ni les noms complets ne sont affiches."""
 import json, os, sys, urllib.error, urllib.request
 
-def demande(cle, question, variables=None):
-    r = urllib.request.Request("https://api.buffer.com", json.dumps({"query": question, "variables": variables or {}}).encode(),
+def demande(cle, question):
+    r = urllib.request.Request("https://api.buffer.com", json.dumps({"query": question}).encode(),
                                {"Authorization": f"Bearer {cle}", "Content-Type": "application/json", "User-Agent": "outil-video/1.0"})
     try:
         with urllib.request.urlopen(r, timeout=30) as rep: d = json.load(rep)
@@ -22,7 +22,7 @@ if __name__ == "__main__":
     orgs = demande(cle, "query { account { organizations { id } } }")["account"]["organizations"]
     print("Cle acceptee. Espaces Buffer :", len(orgs)); vus = set()
     for o in orgs:
-        for c in demande(cle, "query($o: OrganizationId!) { channels(input: { organizationId: $o }) { name service } }", {"o": o["id"]})["channels"]:
+        for c in demande(cle, "query { channels(input: { organizationId: %s }) { name service } }" % json.dumps(o["id"]))["channels"]:
             vus.add(c["service"].lower()); print("  relie :", c["service"], cache(c["name"]))
     manque = [s for s in ("tiktok", "instagram", "youtube") if s not in vus]
     print("Manque encore : " + ", ".join(manque) if manque else "Les 3 reseaux sont relies.")
