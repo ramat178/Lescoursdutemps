@@ -2,7 +2,7 @@ from outils import reperes, texte
 NOM = "duel_des_cartes"
 DICO = {'usines et': 'yzˈin e'}
 TEXTE = texte(13, {2: .55, 8: .65, 9: .55, 10: .55, 11: .6, 13: .55, 15: .65, 16: .8, 17: .6}, .4)
-LENT = {'s3': 0.76, 's6': 0.74, 's13': 0.75}
+LENT = {'s3': 0.76, 's13': 0.75}
 # Duel tendu, puis marche vers la guerre : les couches s'ajoutent jusqu'a l'invasion de la Pologne
 MUSIQUE = dict(bpm=94, niveau=-16, accords=[(40, 55, 59), (38, 54, 57), (36, 55, 60), (35, 51, 54)], plan=lambda P: plan(P, *reperes(P)))
 def plan(P, d, a, z):
