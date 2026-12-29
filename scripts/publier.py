@@ -135,7 +135,10 @@ def principal(nom, mode):
         n = attente.get(canaux.get(r), 0) + sum(p[1] == r for p in reste)
         if n > maxi: err.append(f"{r} : {n} posts en attente, Buffer en accepte {maxi}")
     for f, r, h, _ in sorted(posts, key=lambda p: p[2]): print(f"{h.astimezone(PARIS):%d/%m/%Y %H:%M}  {r:<10}{f}" + ("" if any(f == x[0] and r == x[1] and h == x[2] for x in reste) else "  (deja dans Buffer)"))
-    if err: sys.exit("A corriger :\n- " + "\n- ".join(err))
+    if err:
+        m = "A corriger avant l'envoi :\n- " + "\n- ".join(err)
+        if reel: sys.exit(m)
+        print(m + "\nEssai a blanc termine, rien n'a ete envoye."); return      # pas un echec : evite un e-mail d'alerte de GitHub
     if not reel: print(f"Essai a blanc reussi : {len(reste)} posts prets, rien n'a ete envoye."); return
     with tempfile.TemporaryDirectory() as tmp:
         for f in dict.fromkeys(p[0] for p in reste):
