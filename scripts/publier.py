@@ -1,6 +1,7 @@
 """Met un lot de videos dans Buffer, aux heures ecrites dans lots/NOM.json (heure de Paris).
 Usage : python scripts/publier.py NOM            essai a blanc : verifie tout, n'envoie rien
         python scripts/publier.py NOM VERIFIER   relit dans Buffer les posts du lot : heure, texte, video
+        python scripts/publier.py NOM REMPLACER  change le fichier video de posts deja programmes
         python scripts/publier.py NOM DEDOUBLONNER efface les copies en trop d'un post programme
         python scripts/publier.py NOM PROGRAMMER envoie et programme, seulement si le lot contient "valide": true
 Le proprietaire valide chaque lot : ne jamais ecrire "valide": true sans son accord."""
@@ -75,8 +76,7 @@ def dedoublonner(posts, canaux, org):
     for f, r, h, p in posts:
         n = sorted([x for x in notes if x["status"] == "scheduled" and x["channelId"] == canaux[r] and x["dueAt"] and date(x["dueAt"]) == h and x["text"].strip() == p["texte"].strip()], key=lambda x: x["createdAt"])
         for x in n[1:]:
-            d = demande("mutation { deletePost(input: { id: %s }) { __typename ... on VoidMutationError { message } } }" % q(x["id"]))["deletePost"]
-            print("copie effacee :" if d["__typename"] == "DeletePostSuccess" else f"ECHEC {d.get('message')} :", r, f, x["createdAt"])
+            m = effacer(x["id"]); print(f"ECHEC {m} :" if m else "copie effacee :", r, f, x["createdAt"])
 
 def relire(posts, canaux, org, tmp):
     """Compare chaque post du lot avec ce que Buffer a garde. Lecture seule."""
@@ -107,9 +107,36 @@ def duree(f):
     d = f.read_bytes(); i = d.index(b"mvhd") + 4; v1 = d[i] == 1; o = i + (20 if v1 else 12); n = 8 if v1 else 4
     return int.from_bytes(d[o + 4:o + 4 + n], "big") / int.from_bytes(d[o:o + 4], "big")
 
+def creer(f, r, h, p, ident, canaux):
+    """Programme un post. S'arrete si Buffer refuse."""
+    e = {"text": p["texte"], "channelId": canaux[r], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": h.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+         "needsApproval": False, "assets": [{"video": {"id": ident}}], "metadata": details(r, p)}
+    d = demande("mutation($e: CreatePostInput!) { createPost(input: $e) { __typename ... on PostActionSuccess { post { id status } } ... on MutationError { message } } }", {"e": e})["createPost"]
+    if d["__typename"] != "PostActionSuccess": sys.exit(f"Buffer refuse {f} sur {r} : {d.get('message')}. Les posts d'avant sont programmes ; relancer reprend ici.")
+    print("programme :", r, f, d["post"]["status"], flush=True)
+
+def effacer(ident):
+    d = demande("mutation { deletePost(input: { id: %s }) { __typename ... on VoidMutationError { message } } }" % q(ident))["deletePost"]
+    return "" if d["__typename"] == "DeletePostSuccess" else d.get("message") or "refus"
+
+def remplacer(posts, canaux, org):
+    """Remplace le fichier video de posts deja programmes : meme page, meme heure, meme texte. Le nouveau fichier est envoye avant d'effacer l'ancien post."""
+    notes = lire_posts(org, "status text"); vieux = {}
+    for f, r, h, p in posts:
+        n = [x for x in notes if x["channelId"] == canaux[r] and x["dueAt"] and date(x["dueAt"]) == h]
+        if len(n) != 1 or n[0]["status"] != "scheduled" or n[0]["text"].strip() != p["texte"].strip(): sys.exit(f"{f} / {r} : il faut un seul post programme a cette heure avec ce texte. Rien n'a ete change.")
+        vieux[f, r] = n[0]["id"]
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in dict.fromkeys(p[0] for p in posts):
+            subprocess.run(["gh", "release", "download", "videos", "-p", f, "-D", tmp], check=True); ident = envoyer(pathlib.Path(tmp) / f, org)
+            for _, r, h, p in [x for x in posts if x[0] == f]:
+                m = effacer(vieux[f, r])
+                if m: sys.exit(f"Impossible d'effacer l'ancien post {r} : {m}")
+                print("ancien post efface :", r, f, flush=True); creer(f, r, h, p, ident, canaux)
+
 def principal(nom, mode):
     if not re.fullmatch(r"[a-z0-9-]+", nom): sys.exit("Nom de lot invalide.")
-    lot = json.loads((RACINE / "lots" / f"{nom}.json").read_text(encoding="utf-8")); reel = mode == "PROGRAMMER"
+    lot = json.loads((RACINE / "lots" / f"{nom}.json").read_text(encoding="utf-8")); reel = mode in ("PROGRAMMER", "REMPLACER")
     if reel and lot.get("valide") is not True: sys.exit("Lot pas encore valide : rien n'est envoye.")
     presents = {a["name"]: a["size"] for a in json.loads(subprocess.run(["gh", "release", "view", "videos", "--json", "assets"], capture_output=True, text=True, check=True).stdout)["assets"]}
     posts, err = verifier(lot, presents, dt.datetime.now(UTC))
@@ -121,6 +148,9 @@ def principal(nom, mode):
         canaux[c["service"]] = c["id"]
         if c["isDisconnected"] or c["isLocked"]: err.append(f"{c['service']} : page a reconnecter dans Buffer")
     err += [f"{r} : page non reliee a Buffer" for r in sorted({p[1] for p in posts} - set(canaux))]
+    if mode == "REMPLACER":
+        if err: sys.exit("A corriger :\n- " + "\n- ".join(err))
+        return remplacer(posts, canaux, org)
     if mode == "DEDOUBLONNER": return dedoublonner(posts, canaux, org)
     if mode == "VERIFIER":
         with tempfile.TemporaryDirectory() as tmp: return relire(posts, canaux, org, tmp)
@@ -144,11 +174,7 @@ def principal(nom, mode):
         for f in dict.fromkeys(p[0] for p in reste):
             subprocess.run(["gh", "release", "download", "videos", "-p", f, "-D", tmp], check=True); ident = envoyer(pathlib.Path(tmp) / f, org)
             for _, r, h, p in [x for x in reste if x[0] == f]:
-                e = {"text": p["texte"], "channelId": canaux[r], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": h.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
-                     "needsApproval": False, "assets": [{"video": {"id": ident}}], "metadata": details(r, p)}
-                d = demande("mutation($e: CreatePostInput!) { createPost(input: $e) { __typename ... on PostActionSuccess { post { id status } } ... on MutationError { message } } }", {"e": e})["createPost"]
-                if d["__typename"] != "PostActionSuccess": sys.exit(f"Buffer refuse {f} sur {r} : {d.get('message')}. Les posts d'avant sont programmes ; relancer reprend ici.")
-                print("programme :", r, f, d["post"]["status"], flush=True)
+                creer(f, r, h, p, ident, canaux)
 
 if __name__ == "__main__":
     CLE = os.environ.get("BUFFER_API_KEY", "").strip()

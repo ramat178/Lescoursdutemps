@@ -2,7 +2,8 @@
 Usage : python scripts/youtube.py                 lit la chaine reliee, ne publie rien
         python scripts/youtube.py NOM             essai a blanc du lot lots/NOM.json
         python scripts/youtube.py NOM VERIFIER    relit dans Zernio les videos du lot
-        python scripts/youtube.py NOM PROGRAMMER  envoie et programme, seulement si le lot contient "valide": true"""
+        python scripts/youtube.py NOM PROGRAMMER  envoie et programme, seulement si le lot contient "valide": true
+        python scripts/youtube.py NOM REMPLACER   change le fichier de videos deja programmees"""
 import datetime as dt, hashlib, json, os, pathlib, re, subprocess, sys, tempfile, urllib.error, urllib.parse, urllib.request
 import publier as P
 from buffer_test import cache, demande as buffer
@@ -69,10 +70,21 @@ def relire(posts):
     if pb: sys.exit(f"{pb} probleme(s).")
     print(f"Tout est bon : {len(posts)} videos verifiees.")
 
+def creer(f, h, p, d, compte, ancien=None):
+    """Envoie le fichier, efface l'ancienne version s'il y en a une, puis programme."""
+    s = zernio("POST", "/media/presign", {"filename": f, "contentType": "video/mp4", "size": len(d)})
+    try: urllib.request.urlopen(urllib.request.Request(s["uploadUrl"], d, {"Content-Type": "video/mp4"}, method="PUT"), timeout=300).close()
+    except urllib.error.URLError as x: sys.exit(f"Envoi du fichier {f} rate : {x}")
+    if ancien: zernio("DELETE", f"/posts/{ancien}"); print("ancienne version effacee :", f, flush=True)
+    # categorie 27 = Education ; la cle unique depend du fichier, pour qu'une nouvelle version soit bien une nouvelle demande
+    zernio("POST", "/posts", {"externalId": repere(f), "content": p["texte"], "mediaItems": [{"type": "video", "url": s["publicUrl"]}], "scheduledFor": h.strftime("%Y-%m-%dT%H:%M:%SZ"), "timezone": "Europe/Paris",
+        "platforms": [{"platform": "youtube", "accountId": compte, "platformSpecificData": {"title": p["titre"], "visibility": "public", "madeForKids": False, "categoryId": "27", "defaultLanguage": "fr", "defaultAudioLanguage": "fr"}}]}, repere(f)[:180] + "-" + hashlib.sha256(d).hexdigest()[:16])
+    print("programme : youtube", f, flush=True)
+
 def principal(nom, mode):
     if not re.fullmatch(r"[a-z0-9-]+", nom): sys.exit("Nom de lot invalide.")
-    lot = json.loads((P.RACINE / "lots" / f"{nom}.json").read_text(encoding="utf-8")); reel = mode == "PROGRAMMER"
-    if mode not in ("", "PROGRAMMER", "VERIFIER"): sys.exit("Mode inconnu.")
+    lot = json.loads((P.RACINE / "lots" / f"{nom}.json").read_text(encoding="utf-8")); reel = mode in ("PROGRAMMER", "REMPLACER")
+    if mode not in ("", "PROGRAMMER", "REMPLACER", "VERIFIER"): sys.exit("Mode inconnu.")
     if reel and lot.get("valide") is not True: sys.exit("Lot pas encore valide : rien n'est envoye.")
     lot["videos"] = [{"fichier": v["fichier"], "youtube": v["youtube"]} for v in lot["videos"] if "youtube" in v]
     presents = {a["name"]: a["size"] for a in json.loads(subprocess.run(["gh", "release", "view", "videos", "--json", "assets"], capture_output=True, text=True, check=True).stdout)["assets"]}
@@ -85,16 +97,17 @@ def principal(nom, mode):
         if reel: sys.exit(m)
         print(m)
     if not reel: print(f"Essai a blanc termine : {len(reste)} videos a programmer, rien n'a ete envoye."); return
+    anciens = {}
+    if mode == "REMPLACER":
+        for f, _, h, p in posts:
+            n = [x for x in notes if meme(x, f, p)]
+            if len(n) != 1 or n[0]["status"] != "scheduled": sys.exit(f"{f} : il faut une seule video encore programmee dans Zernio. Rien n'a ete change.")
+            anciens[f] = n[0]["_id"]
+        reste = posts
     with tempfile.TemporaryDirectory() as tmp:
         for f, _, h, p in reste:
             subprocess.run(["gh", "release", "download", "videos", "-p", f, "-D", tmp], check=True); d = (pathlib.Path(tmp) / f).read_bytes()
-            s = zernio("POST", "/media/presign", {"filename": f, "contentType": "video/mp4", "size": len(d)})
-            try: urllib.request.urlopen(urllib.request.Request(s["uploadUrl"], d, {"Content-Type": "video/mp4"}, method="PUT"), timeout=300).close()
-            except urllib.error.URLError as x: sys.exit(f"Envoi du fichier {f} rate : {x}")
-            # categorie 27 = Education
-            zernio("POST", "/posts", {"externalId": repere(f), "content": p["texte"], "mediaItems": [{"type": "video", "url": s["publicUrl"]}], "scheduledFor": h.strftime("%Y-%m-%dT%H:%M:%SZ"), "timezone": "Europe/Paris",
-                "platforms": [{"platform": "youtube", "accountId": compte, "platformSpecificData": {"title": p["titre"], "visibility": "public", "madeForKids": False, "categoryId": "27", "defaultLanguage": "fr", "defaultAudioLanguage": "fr"}}]}, repere(f))
-            print("programme : youtube", f, flush=True)
+            creer(f, h, p, d, compte, anciens.get(f))
 
 if __name__ == "__main__":
     CLE = os.environ.get("ZERNIO_API_KEY", "").strip()
