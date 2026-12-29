@@ -1,0 +1,105 @@
+"""Met un lot de videos dans Buffer, aux heures ecrites dans lots/NOM.json (heure de Paris).
+Usage : python scripts/publier.py NOM            essai a blanc : verifie tout, n'envoie rien
+        python scripts/publier.py NOM PROGRAMMER envoie et programme, seulement si le lot contient "valide": true
+Le proprietaire valide chaque lot : ne jamais ecrire "valide": true sans son accord."""
+import datetime as dt, json, os, pathlib, re, subprocess, sys, tempfile, time, urllib.error, urllib.request, zoneinfo
+from buffer_test import demande as _demande
+RACINE = pathlib.Path(__file__).resolve().parents[1]; PARIS = zoneinfo.ZoneInfo("Europe/Paris"); UTC = dt.timezone.utc
+RESEAUX = ("tiktok", "instagram", "youtube")
+TEXTE_MAX = dict(tiktok=2200, instagram=2200, youtube=5000)      # https://developers.buffer.com/guides/character-limits.md
+q = json.dumps
+def demande(question, variables=None): return _demande(CLE, question, variables=variables)
+
+def quand(h): return dt.datetime.fromisoformat(h).replace(tzinfo=PARIS).astimezone(UTC)
+def date(s): return dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+def verifier(lot, presents, maintenant):
+    """Renvoie (posts, erreurs). Un post = (fichier, reseau, heure UTC, contenu)."""
+    posts, err = [], []
+    for v in lot["videos"]:
+        f = v["fichier"]
+        if f not in presents: err.append(f"{f} : absente du brouillon « videos »")
+        elif presents[f] > 100_000_000: err.append(f"{f} : plus de 100 Mo")
+        if not set(RESEAUX) & set(v): err.append(f"{f} : aucun reseau")
+        for r in RESEAUX:
+            if r not in v: continue
+            p = v[r]; ou = f"{f} / {r}"; t = p.get("texte", ""); n = len(t) + (t.count("\n") if r == "instagram" else 0)
+            try: h = quand(p["heure"])
+            except (KeyError, ValueError): err.append(f"{ou} : heure absente ou mal ecrite (exemple 2027-01-05T18:00)"); continue
+            if h < maintenant + dt.timedelta(minutes=10): err.append(f"{ou} : heure deja passee ou trop proche")
+            if not t.strip(): err.append(f"{ou} : texte vide")
+            if n > TEXTE_MAX[r]: err.append(f"{ou} : texte trop long ({n} signes, maximum {TEXTE_MAX[r]})")
+            if r == "youtube":
+                if not 0 < len(p.get("titre", "")) <= 100: err.append(f"{ou} : titre absent ou plus long que 100 signes")
+                if re.search("[<>]", p.get("titre", "") + t): err.append(f"{ou} : signes < et > interdits")
+            posts.append((f, r, h, p))
+    cles = [(r, h) for _, r, h, _ in posts]
+    err += [f"{r} : deux videos a la meme heure ({h.astimezone(PARIS):%d/%m %H:%M})" for r, h in sorted(set(c for c in cles if cles.count(c) > 1))]
+    return posts, err
+
+def details(r, p):
+    """Reglages propres au reseau. isAiGenerated : la mention IA est toujours envoyee."""
+    return {r: {"tiktok": {"isAiGenerated": True}, "instagram": {"type": "reel", "shouldShareToFeed": True, "isAiGenerated": True},
+                "youtube": {"type": "short", "title": p.get("titre"), "categoryId": "27", "privacy": "public", "madeForKids": False, "isAiGenerated": True}}[r]}
+
+def envoyer(fichier, org):
+    """Envoie le mp4 a Buffer et attend qu'il soit pret. Renvoie son identifiant."""
+    import base64
+    b = lambda s: base64.b64encode(s.encode()).decode(); d = fichier.read_bytes()
+    r = urllib.request.Request("https://uploads.buffer.com/uploads", d, {"Authorization": f"Bearer {CLE}", "Tus-Resumable": "1.0.0", "Content-Type": "application/offset+octet-stream",
+        "Upload-Length": str(len(d)), "Upload-Metadata": f"filename {b(fichier.name)},organizationId {b(org)}", "User-Agent": "outil-video/1.0"})
+    try:
+        with urllib.request.urlopen(r, timeout=300) as rep: a = json.load(rep)
+    except urllib.error.HTTPError as e: sys.exit(f"Buffer refuse le fichier {fichier.name} (erreur {e.code}).")
+    a = a.get("asset", a); ident, etat, pause = a["id"], a.get("status"), 5
+    while etat != "ready":
+        if etat == "failed" or pause > 60: sys.exit(f"Buffer n'arrive pas a preparer {fichier.name}.")
+        time.sleep(pause); pause *= 2
+        n = demande("query { assets(input: { organizationId: %s, ids: [%s] }) { edges { node { status } } } }" % (q(org), q(ident)))["assets"]["edges"]; etat = n[0]["node"]["status"] if n else "processing"
+    return ident
+
+def principal(nom, mode):
+    if not re.fullmatch(r"[a-z0-9-]+", nom): sys.exit("Nom de lot invalide.")
+    lot = json.loads((RACINE / "lots" / f"{nom}.json").read_text(encoding="utf-8")); reel = mode == "PROGRAMMER"
+    if reel and lot.get("valide") is not True: sys.exit("Lot pas encore valide : rien n'est envoye.")
+    presents = {a["name"]: a["size"] for a in json.loads(subprocess.run(["gh", "release", "view", "videos", "--json", "assets"], capture_output=True, text=True, check=True).stdout)["assets"]}
+    posts, err = verifier(lot, presents, dt.datetime.now(UTC))
+    orgs = demande("query { account { organizations { id limits { scheduledPosts } } } }")["account"]["organizations"]
+    if len(orgs) != 1: sys.exit("Un seul espace Buffer attendu.")
+    org, maxi = orgs[0]["id"], orgs[0]["limits"]["scheduledPosts"]; canaux = {}
+    for c in demande("query { channels(input: { organizationId: %s }) { id service isDisconnected isLocked } }" % q(org))["channels"]:
+        if c["service"] in canaux: sys.exit(f"Deux pages {c['service']} reliees : je ne sais pas laquelle choisir.")
+        canaux[c["service"]] = c["id"]
+        if c["isDisconnected"] or c["isLocked"]: err.append(f"{c['service']} : page a reconnecter dans Buffer")
+    err += [f"{r} : page non reliee a Buffer" for r in sorted({p[1] for p in posts} - set(canaux))]
+    # posts deja dans Buffer : evite de publier deux fois si on relance
+    deja, attente, suite = set(), {}, None
+    while True:
+        d = demande("query { posts(first: 100%s, input: { organizationId: %s, filter: { status: [scheduled, sending, sent, needs_approval] } }) { edges { node { channelId dueAt status } } pageInfo { hasNextPage endCursor } } }" % (f", after: {q(suite)}" if suite else "", q(org)))["posts"]
+        for e in d["edges"]:
+            n = e["node"]
+            if n["dueAt"]: deja.add((n["channelId"], date(n["dueAt"])))
+            if n["status"] == "scheduled": attente[n["channelId"]] = attente.get(n["channelId"], 0) + 1
+        if not d["pageInfo"]["hasNextPage"]: break
+        suite = d["pageInfo"]["endCursor"]
+    reste = [p for p in posts if (canaux.get(p[1]), p[2]) not in deja]
+    for r in RESEAUX:
+        n = attente.get(canaux.get(r), 0) + sum(p[1] == r for p in reste)
+        if n > maxi: err.append(f"{r} : {n} posts en attente, Buffer en accepte {maxi}")
+    for f, r, h, _ in sorted(posts, key=lambda p: p[2]): print(f"{h.astimezone(PARIS):%d/%m/%Y %H:%M}  {r:<10}{f}" + ("" if any(f == x[0] and r == x[1] and h == x[2] for x in reste) else "  (deja dans Buffer)"))
+    if err: sys.exit("A corriger :\n- " + "\n- ".join(err))
+    if not reel: print(f"Essai a blanc reussi : {len(reste)} posts prets, rien n'a ete envoye."); return
+    with tempfile.TemporaryDirectory() as tmp:
+        for f in dict.fromkeys(p[0] for p in reste):
+            subprocess.run(["gh", "release", "download", "videos", "-p", f, "-D", tmp], check=True); ident = envoyer(pathlib.Path(tmp) / f, org)
+            for _, r, h, p in [x for x in reste if x[0] == f]:
+                e = {"text": p["texte"], "channelId": canaux[r], "schedulingType": "automatic", "mode": "customScheduled", "dueAt": h.strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+                     "needsApproval": False, "aiAssisted": True, "assets": [{"video": {"id": ident}}], "metadata": details(r, p)}
+                d = demande("mutation($e: CreatePostInput!) { createPost(input: $e) { __typename ... on PostActionSuccess { post { id status } } ... on MutationError { message } } }", {"e": e})["createPost"]
+                if d["__typename"] != "PostActionSuccess": sys.exit(f"Buffer refuse {f} sur {r} : {d.get('message')}. Les posts d'avant sont programmes ; relancer reprend ici.")
+                print("programme :", r, f, d["post"]["status"], flush=True)
+
+if __name__ == "__main__":
+    CLE = os.environ.get("BUFFER_API_KEY", "").strip()
+    if not CLE: sys.exit("Secret BUFFER_API_KEY absent.")
+    principal(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "")

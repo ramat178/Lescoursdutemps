@@ -1,0 +1,11 @@
+{
+  "valide": false,
+  "videos": [
+    {
+      "fichier": "video1_guerre_totale_voix_tom_v4_musique.mp4",
+      "tiktok": { "heure": "2030-01-05T18:00", "texte": "Exemple de texte." },
+      "instagram": { "heure": "2030-01-05T18:00", "texte": "Exemple de texte." },
+      "youtube": { "heure": "2030-01-05T18:00", "titre": "Exemple de titre", "texte": "Exemple de texte." }
+    }
+  ]
+}

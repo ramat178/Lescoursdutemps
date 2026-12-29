@@ -2,9 +2,9 @@
 La cle vient du secret GitHub BUFFER_API_KEY. Le depot est public : ni la cle, ni l'e-mail, ni les noms complets ne sont affiches."""
 import json, os, sys, urllib.error, urllib.request
 
-def demande(cle, question, essai=None):
+def demande(cle, question, essai=None, variables=None):
     """essai : nom d'une verification ; le resultat est affiche et le test continue meme en cas de refus."""
-    r = urllib.request.Request("https://api.buffer.com", json.dumps({"query": question}).encode(),
+    r = urllib.request.Request("https://api.buffer.com", json.dumps({"query": question, "variables": variables or {}}).encode(),
                                {"Authorization": f"Bearer {cle}", "Content-Type": "application/json", "User-Agent": "outil-video/1.0"})
     try:
         with urllib.request.urlopen(r, timeout=30) as rep: d = json.load(rep)
