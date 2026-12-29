@@ -25,14 +25,14 @@ def verifier(lot, presents, maintenant):
             if r not in v: continue
             p = v[r]; ou = f"{f} / {r}"; t = p.get("texte", ""); n = len(t) + (t.count("\n") if r == "instagram" else 0)
             try: h = quand(p["heure"])
-            except (KeyError, ValueError): err.append(f"{ou} : heure absente ou mal ecrite (exemple 2027-01-05T18:00)"); continue
-            if h < maintenant + dt.timedelta(minutes=10): err.append(f"{ou} : heure deja passee ou trop proche")
+            except (KeyError, ValueError): h = None; err.append(f"{ou} : heure absente ou mal ecrite (exemple 2027-01-05T18:00)")
+            if h and h < maintenant + dt.timedelta(minutes=10): err.append(f"{ou} : heure deja passee ou trop proche")
             if not t.strip(): err.append(f"{ou} : texte vide")
             if n > TEXTE_MAX[r]: err.append(f"{ou} : texte trop long ({n} signes, maximum {TEXTE_MAX[r]})")
             if r == "youtube":
                 if not 0 < len(p.get("titre", "")) <= 100: err.append(f"{ou} : titre absent ou plus long que 100 signes")
                 if re.search("[<>]", p.get("titre", "") + t): err.append(f"{ou} : signes < et > interdits")
-            posts.append((f, r, h, p))
+            if h: posts.append((f, r, h, p))
     cles = [(r, h) for _, r, h, _ in posts]
     err += [f"{r} : deux videos a la meme heure ({h.astimezone(PARIS):%d/%m %H:%M})" for r, h in sorted(set(c for c in cles if cles.count(c) > 1))]
     return posts, err
