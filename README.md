@@ -31,7 +31,7 @@ Windows 11, Python 3.14.8, piper-tts 1.9.2, onnxruntime 1.32.0, numpy 2.5.5, ffm
 ## Garder la même direction artistique
 - **Toujours Windows** (`windows-latest`). Avec une autre police, les vidéos ne se ressembleraient plus : `preparer.py` s'arrête s'il en manque une.
 - **Garder les phrases de `voix_tom/`.** La voix varie un peu à chaque lecture : ne relire que les phrases à corriger.
-- Nombres en lettres dans le texte lu, sous-titres à la hauteur 1340, aucun bruitage sur le début d'un mot.
+- Nombres en lettres dans le texte lu, sous-titres à la hauteur 1340, aucun bruitage sur le début d'un mot. Sigles (URSS) épelés lettre par lettre : prononciation dans `DICO`.
 
 ## Droits
 - **Polices Bahnschrift, Impact, Georgia, Segoe (Microsoft)** : interdit de les copier ici. L'outil utilise celles installées avec Windows.

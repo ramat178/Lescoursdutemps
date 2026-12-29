@@ -16,6 +16,7 @@ DICO = {"Sarajevo": "saʁajevˈo", "ottoman": "ɔtomˈɑ̃", "Réponds": "ʁepˈ
     "à New York": "a nujˈɔʁk", "À New York": "a nujˈɔʁk", "à Dachau": "a daʃˈo", "le Reichstag": "lə ʁajʃtˈaɡ", "le Führer": "lə fyʁˈœʁ", "La Gestapo": "la ɡɛstapˈo", "Hitler": "itlˈɛʁ", "Iejov": "jeʒˈɔf", "Nikolaï": "nikolaˈi", "Hindenburg": "indɛnbˈuʁ", "Reichstag": "ʁajʃtˈaɡ", "Dachau": "daʃˈo", "Führer": "fyʁˈœʁ", "boycott": "bɔjkˈɔt", "Gestapo": "ɡɛstapˈo", "Nuremberg": "nyʁɑ̃bˈɛʁ",
     "New York": "nujˈɔʁk", "gagnent": "ɡˈaɲ", "gagné": "ɡaɲˈe", "campagnes": "kɑ̃pˈaɲ", "signent": "sˈiɲ", "Matignon": "matiɲˈɔ̃",
     # Chapitre sur la Seconde Guerre mondiale (videos 14 a 21)
+    "en URSS": "ɑ̃n ˈy ˈɛʁ ˈɛs ˈɛs", "URSS": "ˈy ˈɛʁ ˈɛs ˈɛs",  # sigles : toujours epeles lettre par lettre
     "à Auschwitz": "a oʃvˈits", "À Auschwitz": "a oʃvˈits", "est Auschwitz": "ɛt oʃvˈits", "Auschwitz": "oʃvˈits", "Wannsee": "vanzˈe", "la Shoah": "la ʃˈo ˈa", "Shoah": "ʃˈo ˈa", "Pearl Harbor": "pˈœʁl aʁbˈɔʁ", "et Sword": "e sˈɔʁd", "Gold": "ɡˈɔld", "Juno": "ʒynˈo", "Sword": "sˈɔʁd", **getattr(ep, "DICO", {})}
 TIMBRE = "volume=-5dB,bass=g=4.5:f=170:w=0.7,equalizer=f=350:t=q:w=1:g=-1,treble=g=-1.5:f=7000"
 

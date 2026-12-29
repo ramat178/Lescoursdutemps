@@ -2,7 +2,7 @@ from outils import reperes, texte
 NOM = "6_ans_de_guerre_6_dates"
 DICO = {'entrent en guerre': 'ˈɑ̃tʁ ɑ̃ ɡˈɛʁ'}
 TEXTE = texte(14, {2: .55, 4: .55, 7: .6, 10: .6, 11: .55, 12: .55, 13: .5, 14: .7, 15: .6, 16: .6}, .4)
-LENT = {'s6': 0.76, 's12': 0.76}
+LENT = {'s4': 0.74, 's9': 0.74, 's6': 0.76, 's12': 0.76}
 # Guerre mondiale : un rouleau de tambour par date, tout s'arrete au bilan
 MUSIQUE = dict(bpm=92, niveau=-16, accords=[(38, 53, 57), (34, 53, 58), (31, 55, 58), (33, 52, 57)], plan=lambda P: plan(P, *reperes(P)))
 def plan(P, d, a, z):
