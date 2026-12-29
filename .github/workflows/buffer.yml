@@ -1,6 +1,10 @@
 name: Tester la liaison Buffer (lecture seule)
 on:
   workflow_dispatch:
+    inputs:
+      types:
+        description: "Types Buffer a decrire (facultatif)"
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -9,5 +13,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: python3 scripts/buffer_test.py
-        env: { BUFFER_API_KEY: "${{ secrets.BUFFER_API_KEY }}" }
+      - run: |
+          python3 scripts/buffer_test.py
+          if [ -n "$TYPES" ]; then python3 scripts/buffer_schema.py $TYPES; fi
+        env: { BUFFER_API_KEY: "${{ secrets.BUFFER_API_KEY }}", TYPES: "${{ inputs.types }}" }
