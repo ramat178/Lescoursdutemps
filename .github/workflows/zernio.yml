@@ -1,0 +1,12 @@
+name: Tester la liaison Zernio (lecture seule)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/zernio_schema.py "GET /v2/accounts" "GET /v2/posts" "POST /v2/posts"
