@@ -1,0 +1,21 @@
+name: Programmer un lot sur YouTube (Zernio)
+on:
+  workflow_dispatch:
+    inputs:
+      lot:
+        description: "Nom du lot, ou vide pour lire seulement la chaine reliee"
+        default: ""
+      mode:
+        description: "Vide = essai a blanc, PROGRAMMER = vrai envoi, VERIFIER = relire dans Zernio"
+        default: ""
+permissions:
+  contents: write   # necessaire pour lire le brouillon « videos »
+concurrency: youtube
+jobs:
+  youtube:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 scripts/youtube.py "$LOT" "$MODE"
+        env: { ZERNIO_API_KEY: "${{ secrets.ZERNIO_API_KEY }}", BUFFER_API_KEY: "${{ secrets.BUFFER_API_KEY }}", GH_TOKEN: "${{ github.token }}", LOT: "${{ inputs.lot }}", MODE: "${{ inputs.mode }}" }
