@@ -1,5 +1,6 @@
 """Met un lot de videos dans Buffer, aux heures ecrites dans lots/NOM.json (heure de Paris).
 Usage : python scripts/publier.py NOM            essai a blanc : verifie tout, n'envoie rien
+        python scripts/publier.py NOM VERIFIER   relit dans Buffer les posts du lot : heure, texte, video
         python scripts/publier.py NOM PROGRAMMER envoie et programme, seulement si le lot contient "valide": true
 Le proprietaire valide chaque lot : ne jamais ecrire "valide": true sans son accord."""
 import datetime as dt, json, os, pathlib, re, subprocess, sys, tempfile, time, urllib.error, urllib.request, zoneinfo
@@ -58,6 +59,35 @@ def envoyer(fichier, org):
         n = demande("query { assets(input: { organizationId: %s, ids: [%s] }) { edges { node { status } } } }" % (q(org), q(ident)))["assets"]["edges"]; etat = n[0]["node"]["status"] if n else "processing"
     return ident
 
+def relire(posts, canaux, org, tmp):
+    """Compare chaque post du lot avec ce que Buffer a garde. Lecture seule."""
+    q1 = """query { posts(first: 100, input: { organizationId: %s, filter: { status: [scheduled, sending, sent, error, needs_approval, draft] } }) { edges { node { channelId dueAt status text schedulingType error { message }
+        assets { source ... on VideoAsset { video { durationMs width height } } } metadata { ... on CommonPostMetadata { type } ... on YoutubePostMetadata { title privacy isAiGenerated } ... on TiktokPostMetadata { isAiGenerated } ... on InstagramPostMetadata { shouldShareToFeed isAiGenerated } } } } } }""" % q(org)
+    notes = [e["node"] for e in demande(q1)["posts"]["edges"]]; print("posts dans Buffer :", len(notes)); pb, memo = 0, {}
+    for f, r, h, p in sorted(posts, key=lambda x: (x[2], x[1])):
+        n = [x for x in notes if x["channelId"] == canaux[r] and x["dueAt"] and date(x["dueAt"]) == h]; ou = f"{h.astimezone(PARIS):%d/%m %H:%M} {r:<9} {f}"
+        if len(n) != 1: print("PROBLEME", ou, f": {len(n)} post trouve"); pb += 1; continue
+        n = n[0]; m = n["metadata"] or {}; faux = []
+        if n["text"].strip() != p["texte"].strip(): faux.append("texte different")
+        if n["status"] not in ("scheduled", "sending", "sent"): faux.append(f"etat {n['status']} {(n['error'] or {}).get('message', '')}")
+        if n["schedulingType"] != "automatic": faux.append("envoi non automatique")
+        if r == "youtube" and (m.get("title"), m.get("privacy")) != (p["titre"], "public"): faux.append("titre ou visibilite different")
+        if m.get("isAiGenerated"): faux.append("signalement IA actif")
+        if len(n["assets"]) != 1 or "video" not in n["assets"][0]: faux.append("pas une seule video")
+        else:
+            a = n["assets"][0]
+            if f not in memo:
+                subprocess.run(["gh", "release", "download", "videos", "-p", f, "-D", tmp], check=True); memo[f] = duree(pathlib.Path(tmp) / f)
+            if abs(a["video"]["durationMs"] / 1000 - memo[f]) > .2 or (a["video"]["width"], a["video"]["height"]) != (1080, 1920): faux.append(f"video differente ({a['video']}, attendu {memo[f]:.1f} s)")
+        print("PROBLEME" if faux else "ok", ou, n["status"], m.get("type"), "; ".join(faux)); pb += bool(faux)
+    if pb: sys.exit(f"{pb} probleme(s).")
+    print(f"Tout est bon : {len(posts)} posts verifies.")
+
+def duree(f):
+    """Duree d'un mp4 en secondes, lue dans son en-tete « mvhd »."""
+    d = f.read_bytes(); i = d.index(b"mvhd") + 4; v1 = d[i] == 1; o = i + (20 if v1 else 12); n = 8 if v1 else 4
+    return int.from_bytes(d[o + 4:o + 4 + n], "big") / int.from_bytes(d[o:o + 4], "big")
+
 def principal(nom, mode):
     if not re.fullmatch(r"[a-z0-9-]+", nom): sys.exit("Nom de lot invalide.")
     lot = json.loads((RACINE / "lots" / f"{nom}.json").read_text(encoding="utf-8")); reel = mode == "PROGRAMMER"
@@ -72,6 +102,8 @@ def principal(nom, mode):
         canaux[c["service"]] = c["id"]
         if c["isDisconnected"] or c["isLocked"]: err.append(f"{c['service']} : page a reconnecter dans Buffer")
     err += [f"{r} : page non reliee a Buffer" for r in sorted({p[1] for p in posts} - set(canaux))]
+    if mode == "VERIFIER":
+        with tempfile.TemporaryDirectory() as tmp: return relire(posts, canaux, org, tmp)
     # posts deja dans Buffer : evite de publier deux fois si on relance
     deja, attente, suite = set(), {}, None
     while True:
