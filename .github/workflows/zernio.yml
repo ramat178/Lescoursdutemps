@@ -9,4 +9,4 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: python3 scripts/zernio_schema.py 'GET /v1/accounts' 'GET /v1/posts' 'POST /v1/media/presign' YouTubePlatformData 'POST /v1/posts'
+      - run: python3 scripts/zernio_schema.py SocialAccount Post PlatformTarget
