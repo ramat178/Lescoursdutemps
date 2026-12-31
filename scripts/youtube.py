@@ -22,13 +22,13 @@ def zernio(methode, chemin, corps=None, cle_unique=None):
     except urllib.error.URLError as x: sys.exit(f"Zernio ne repond pas : {x.reason}")
 
 def chaine():
-    """La seule chaine YouTube reliee a Zernio. Verifie que c'est la meme que dans Buffer, pour ne jamais publier sur une autre chaine."""
+    """La chaine YouTube de Zernio qui est aussi celle de Buffer. Les autres chaines reliees a Zernio sont ignorees, pour ne jamais publier dessus."""
     c = zernio("GET", "/accounts")["accounts"]; y = [a for a in c if a["platform"] == "youtube"]
     print("comptes relies a Zernio :", ", ".join(f"{a['platform']} {cache(a.get('displayName') or a.get('username'))}" for a in c) or "aucun")
-    if len(y) != 1: sys.exit(f"Il faut une seule chaine YouTube dans Zernio, il y en a {len(y)}.")
     b = os.environ.get("BUFFER_API_KEY", "").strip(); o = buffer(b, "query { account { organizations { id } } }")["account"]["organizations"][0]["id"]
     ref = [x["serviceId"] for x in buffer(b, "query { channels(input: { organizationId: %s }) { service serviceId } }" % json.dumps(o))["channels"] if x["service"] == "youtube"]
-    if len(ref) != 1 or f'"{ref[0]}"' not in json.dumps(y[0]): sys.exit("Impossible de confirmer que c'est la meme chaine YouTube que dans Buffer : rien n'est envoye.")
+    y = [a for a in y if len(ref) == 1 and f'"{ref[0]}"' in json.dumps(a)]
+    if len(y) != 1: sys.exit("Impossible de confirmer que c'est la meme chaine YouTube que dans Buffer : rien n'est envoye.")
     if not y[0].get("isActive", True): sys.exit("La chaine YouTube est a reconnecter dans Zernio.")
     print("Chaine YouTube : la meme que dans Buffer."); return y[0]["_id"]
 

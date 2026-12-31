@@ -70,6 +70,13 @@ def lire_posts(org, champs):
         if not d["pageInfo"]["hasNextPage"]: return r
         suite = d["pageInfo"]["endCursor"]
 
+def heures(canaux, org):
+    """Heure prevue et heure reelle d'envoi de chaque post de Buffer. Lecture seule, sans afficher les textes."""
+    nom = {v: k for k, v in canaux.items()}
+    for x in sorted(lire_posts(org, "status sentAt updatedAt via shareMode"), key=lambda x: (x["dueAt"] or "", x["channelId"])):
+        d, e = [x[k] and date(x[k]) for k in ("dueAt", "sentAt")]
+        print(f"{nom.get(x['channelId'], '?'):<9} prevu {d and d.astimezone(PARIS):%d/%m %H:%M:%S}" if d else f"{nom.get(x['channelId'], '?'):<9} sans heure", x["status"], f"envoye {e.astimezone(PARIS):%d/%m %H:%M:%S} (ecart {(e - d).total_seconds():.0f} s)" if d and e else "", "maj", x["updatedAt"], x["via"], x["shareMode"], "cree", x["createdAt"])
+
 def dedoublonner(posts, canaux, org):
     """Si un post du lot existe en plusieurs copies programmees (meme page, meme heure, meme texte), garde la premiere et efface les autres."""
     notes = lire_posts(org, "status text")
@@ -151,6 +158,7 @@ def principal(nom, mode):
     if mode == "REMPLACER":
         if err: sys.exit("A corriger :\n- " + "\n- ".join(err))
         return remplacer(posts, canaux, org)
+    if mode == "HEURES": return heures(canaux, org)
     if mode == "DEDOUBLONNER": return dedoublonner(posts, canaux, org)
     if mode == "VERIFIER":
         with tempfile.TemporaryDirectory() as tmp: return relire(posts, canaux, org, tmp)
