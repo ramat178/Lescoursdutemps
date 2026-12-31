@@ -77,6 +77,22 @@ def heures(canaux, org):
         d, e = [x[k] and date(x[k]) for k in ("dueAt", "sentAt")]
         print(f"{nom.get(x['channelId'], '?'):<9} prevu {d and d.astimezone(PARIS):%d/%m %H:%M:%S}" if d else f"{nom.get(x['channelId'], '?'):<9} sans heure", x["status"], f"envoye {e.astimezone(PARIS):%d/%m %H:%M:%S} (ecart {(e - d).total_seconds():.0f} s)" if d and e else "", "maj", x["updatedAt"], x["via"], x["shareMode"], "cree", x["createdAt"])
 
+def decaler(posts, canaux, org):
+    """Met les posts deja programmes a l'heure ecrite dans le lot. Un post est reconnu par sa page et son texte ; seule l'heure change."""
+    notes, plan = lire_posts(org, "status text"), []
+    for f, r, h, p in posts:
+        n = [x for x in notes if x["channelId"] == canaux[r] and x["dueAt"] and x["text"].strip() == p["texte"].strip()]
+        if len(n) != 1: sys.exit(f"{f} / {r} : {len(n)} posts avec ce texte, il en faut un. Rien n'a ete change.")
+        if date(n[0]["dueAt"]) == h: continue
+        if n[0]["status"] != "scheduled" or h <= dt.datetime.now(UTC): sys.exit(f"{f} / {r} : deja parti, ou nouvelle heure passee. Rien n'a ete change.")
+        plan.append((f, r, h, n[0]["id"]))
+    for f, r, h, i in plan:
+        d = demande("mutation($e: EditPostInput!) { editPost(input: $e) { __typename ... on PostActionSuccess { post { id dueAt status } } ... on MutationError { message } } }",
+            {"e": {"id": i, "schedulingType": "automatic", "mode": "customScheduled", "dueAt": h.strftime("%Y-%m-%dT%H:%M:%S.000Z")}})["editPost"]
+        if d["__typename"] != "PostActionSuccess": sys.exit(f"Buffer refuse {f} sur {r} : {d.get('message')}")
+        print("decale :", r, f, f"{date(d['post']['dueAt']).astimezone(PARIS):%d/%m %H:%M}", d["post"]["status"], flush=True)
+    print(len(plan), "post(s) decale(s).")
+
 def dedoublonner(posts, canaux, org):
     """Si un post du lot existe en plusieurs copies programmees (meme page, meme heure, meme texte), garde la premiere et efface les autres."""
     notes = lire_posts(org, "status text")
@@ -158,6 +174,9 @@ def principal(nom, mode):
     if mode == "REMPLACER":
         if err: sys.exit("A corriger :\n- " + "\n- ".join(err))
         return remplacer(posts, canaux, org)
+    if mode == "DECALER":
+        if lot.get("valide") is not True: sys.exit("Lot pas encore valide : rien n'est change.")
+        return decaler(posts, canaux, org)
     if mode == "HEURES": return heures(canaux, org)
     if mode == "DEDOUBLONNER": return dedoublonner(posts, canaux, org)
     if mode == "VERIFIER":
