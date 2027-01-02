@@ -93,6 +93,15 @@ def decaler(posts, canaux, org):
         print("decale :", r, f, f"{date(d['post']['dueAt']).astimezone(PARIS):%d/%m %H:%M}", d["post"]["status"], flush=True)
     print(len(plan), "post(s) decale(s).")
 
+def stats(canaux, org):
+    """Range les statistiques des posts sortis dans le brouillon « videos » (non public). Aucun chiffre dans le journal, car le depot est public."""
+    nom = {v: k for k, v in canaux.items()}
+    r = [{**x, "reseau": nom.get(x["channelId"])} for x in lire_posts(org, "status sentAt text externalLink metricsUpdatedAt metrics { type name value unit }") if x["status"] == "sent"]
+    with tempfile.TemporaryDirectory() as tmp:
+        f = pathlib.Path(tmp) / "stats-buffer.json"; f.write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+        subprocess.run(["gh", "release", "upload", "videos", str(f), "--clobber"], check=True)
+    print("statistiques rangees pour", len(r), "posts ; avec chiffres :", sum(bool(x["metrics"]) for x in r))
+
 def dedoublonner(posts, canaux, org):
     """Si un post du lot existe en plusieurs copies programmees (meme page, meme heure, meme texte), garde la premiere et efface les autres."""
     notes = lire_posts(org, "status text")
@@ -177,6 +186,7 @@ def principal(nom, mode):
     if mode == "DECALER":
         if lot.get("valide") is not True: sys.exit("Lot pas encore valide : rien n'est change.")
         return decaler(posts, canaux, org)
+    if mode == "STATS": return stats(canaux, org)
     if mode == "HEURES": return heures(canaux, org)
     if mode == "DEDOUBLONNER": return dedoublonner(posts, canaux, org)
     if mode == "VERIFIER":
